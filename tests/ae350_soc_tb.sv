@@ -143,18 +143,93 @@ module ODDR #(
         Q0 <= d1;
 endmodule
 
-// Stand-ins for the HDMI serialisers and output buffers, which only exist in
-// the vendor's libraries; the video unit's own testbench checks the TMDS words.
-module OSER10 (
-    input  wire D0, D1, D2, D3, D4, D5, D6, D7, D8, D9,
-    input  wire PCLK,
-    input  wire FCLK,
-    input  wire RESET,
-    output wire Q
+// Stand-in for the HDMI transmitter, which iverilog cannot elaborate:
+// hdl-util's packet_picker, packet_assembler and audio_sample_packet use array
+// slices, a part select on an array parity and constant selects inside
+// always_* processes, none of which its front end builds. Only the
+// transmitter's raster contract matters to this testbench, and that is where
+// the video unit takes its hcnt and vcnt from (PROT-009), so this carries
+// fpga/hdmi/hdmi.sv's parameters and ports and nothing else: a free-running
+// 1650x750 frame on clk_pixel presented on cx/cy exactly as the transmitter
+// presents it, and tmds tied low. The colour for cx is the one sent out in the
+// next clock, which is the contract video.sv leads by four. tests/video_tb.sv
+// checks the video unit's RGB against cx/cy pixel by pixel; what this level
+// checks is that the raster drives the frame-buffer fetches.
+module hdmi #(
+    parameter int VIDEO_ID_CODE = 1,
+    parameter bit IT_CONTENT = 1'b1,
+    parameter int BIT_WIDTH = VIDEO_ID_CODE < 4 ? 10 : VIDEO_ID_CODE == 4 ? 11 : 12,
+    parameter int BIT_HEIGHT = VIDEO_ID_CODE == 16 ? 11 : 10,
+    parameter bit DVI_OUTPUT = 1'b0,
+    parameter real VIDEO_REFRESH_RATE = 59.94,
+    parameter int AUDIO_BIT_WIDTH = 16,
+    parameter bit [8*8-1:0] VENDOR_NAME = {"Unknown", 8'd0},
+    parameter bit [8*16-1:0] PRODUCT_DESCRIPTION = {"FPGA", 96'd0},
+    parameter bit [7:0] SOURCE_DEVICE_INFORMATION = 8'h00,
+    parameter int START_X = 0,
+    parameter int START_Y = 0
+) (
+    input  wire        clk_pixel_x5,
+    input  wire        clk_pixel,
+    input  wire        clk_audio,
+    input  wire        audio_rate_48k,
+    input  wire        reset,
+    input  wire [23:0] rgb,
+    input  wire [AUDIO_BIT_WIDTH-1:0] audio_sample_word [1:0],
+    output reg  [2:0]  tmds,
+    output reg         tmds_clock,
+    output reg  [BIT_WIDTH-1:0]  cx,
+    output reg  [BIT_HEIGHT-1:0] cy,
+    // Present for the same reason as the parameters: the wrapper connects what
+    // it connects, and a port the real transmitter grows must not be silently
+    // absorbed here.
+    output wire [BIT_WIDTH-1:0]  frame_width,
+    output wire [BIT_HEIGHT-1:0] frame_height,
+    output wire [BIT_WIDTH-1:0]  screen_width,
+    output wire [BIT_HEIGHT-1:0] screen_height
 );
-    assign Q = D0;
+    localparam integer FRAME_WIDTH = 1650;
+    localparam integer FRAME_HEIGHT = 750;
+
+    // VIDEO_ID_CODE 4's geometry, the only mode this stub models.
+    assign frame_width = FRAME_WIDTH;
+    assign frame_height = FRAME_HEIGHT;
+    assign screen_width = 1280;
+    assign screen_height = 720;
+
+    // video.sv fixes its timing at VIDEO_ID_CODE 4's 1280x720, so that is the
+    // only frame this stub can honestly model; hdmi_silent instantiates it with
+    // 4. Any other mode fails rather than quietly presenting a raster the video
+    // unit does not expect.
+    generate
+        if (VIDEO_ID_CODE != 4)
+            initial $fatal(1, "the hdmi stub models VIDEO_ID_CODE 4 only");
+    endgenerate
+
+    initial begin
+        cx = START_X;
+        cy = START_Y;
+        tmds = 3'd0;
+        tmds_clock = 1'b0;
+    end
+
+    // The transmitter's own counter, and the shape that matters here: cx is the
+    // pixel to be generated in this clock and sent out in the next.
+    always @(posedge clk_pixel) begin
+        if (reset) begin
+            cx <= START_X;
+            cy <= START_Y;
+        end else begin
+            cx <= cx == FRAME_WIDTH - 1 ? {BIT_WIDTH{1'b0}} : cx + 1'b1;
+            cy <= cx == FRAME_WIDTH - 1
+                ? (cy == FRAME_HEIGHT - 1 ? {BIT_HEIGHT{1'b0}} : cy + 1'b1)
+                : cy;
+        end
+    end
 endmodule
 
+// Stand-ins for the HDMI output buffers, which only exist in the vendor's
+// libraries.
 module ELVDS_OBUF (
     input  wire I,
     output wire O,
@@ -719,6 +794,18 @@ module ae350_soc_tb #(
         end
     endtask
 
+    // Move the picture by moving the transmitter's raster, which is where the
+    // video unit's hcnt and vcnt come from since core-log entry 51: the unit
+    // leads the position presented on cx/cy by four, so hcnt 1640 is cx 1636,
+    // ten pixels before the line wraps into the next. Call it on a negedge of
+    // pix_clk.
+    task automatic set_raster(input integer line);
+        begin
+            dut.hdmi_tx.transmitter.cx = 11'd1636;
+            dut.hdmi_tx.transmitter.cy = line;
+        end
+    endtask
+
     task test_video_fetch;
         integer y, i;
         begin
@@ -735,8 +822,7 @@ module ae350_soc_tb #(
             ext_m.run();
             ext_m.expect_write_ok(0);
             repeat (8) @(negedge pix_clk);
-            dut.screen.vcnt = 10'd719;
-            dut.screen.hcnt = 11'd1640;
+            set_raster(719);
             // The RAM port's read waits for the line in progress.
             wait (dut.vid_start);
             ram_m.clear();
@@ -748,8 +834,7 @@ module ae350_soc_tb #(
                 $fatal(1, "line 0 fetched from %h", dut.screen.vaddr);
             expect_line(0);
             @(negedge pix_clk);
-            dut.screen.vcnt = 10'd749;
-            dut.screen.hcnt = 11'd1640;
+            set_raster(749);
             wait (dut.vid_start);
             wait_fetch();
             if (dut.screen.vaddr !== 17'h1ff01)
@@ -765,8 +850,7 @@ module ae350_soc_tb #(
             ext_m.run();
             ext_m.expect_write_ok(0);
             repeat (8) @(negedge pix_clk);
-            dut.screen.vcnt = 10'd719;
-            dut.screen.hcnt = 11'd1640;
+            set_raster(719);
             repeat (20) @(negedge pix_clk);
             wait_fetch();
             $display("PASS: SDRAM video line fetches beside a RAM port read");

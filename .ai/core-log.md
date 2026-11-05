@@ -1841,3 +1841,34 @@ Repair or replace the failed part on the dedicated power input so the board has 
 - User Test: PASS
 
 ---
+
+## 54 COMMIT Unreleased 2026-11-04T21:09:55-07:00
+
+#### Coming From:
+
+Unreleased f4e542e
+
+#### Purpose:
+
+Repair `tests/ae350_soc_tb.sv`, the whole-SoC regression test that has not elaborated since the HDMI transmitter replaced the DVI encoder in entry 41, so that both of its modes run again.
+
+#### Outcome:
+
+The testbench had three faults, not the two entry 47 recorded. The recipe's source list omitted `fpga/hdmi/`, and `test_video_fetch` assigned `screen.hcnt` and `screen.vcnt`, which entry 41 made wires derived from the transmitter's `cx`/`cy` and entry 51 turned into the lead register. Beneath both lay the obstacle that stopped every attempt: iverilog cannot elaborate hdl-util's transmitter at all, and fails with 16 elaboration errors, among them the array slice in `packet_picker.sv`, a part select on an array parity in `packet_assembler.sv` and constant selects inside `always_*` processes in `audio_sample_packet.sv`, so adding `fpga/hdmi/` to the recipe only moved the failure later. `tests/ae350_soc_tb.sv` now carries its own `hdmi` with `fpga/hdmi/hdmi.sv`'s parameters and ports and a free-running 1650x750 raster on `clk_pixel`, presents `cx`/`cy` the way the transmitter presents them and ties `tmds` low, which keeps this project's own `hdmi_silent` wrapper as the module under test; a generate-time `$fatal` refuses any `VIDEO_ID_CODE` but 4, the only frame the video unit can be honest against. The dead `OSER10` stub is gone, since nothing has instantiated it since entry 41, and the comment that claimed the video testbench checks the TMDS words is corrected. `test_video_fetch` moves the picture by assigning the stub's `cx`/`cy` through a new `set_raster` task, `hcnt` 1640 being `cx` 1636 because the unit leads the presented position by four. Both modes now elaborate with no error and pass: `TEST=0` prints 11 `PASS` lines including the SDRAM video line fetches beside a RAM port read, `TEST=1` prints its one, and both `vvp` runs exit 0. The test still bites, checked by planting faults one at a time and reverting each: `vaddr <= {FB_BASE, fr_buf, fr_line + 1'b1}` in `video.sv` made it report `line 0 fetched from 1ff01`, and adding one to the SDRAM window compare in `ahb_ram.sv` made it report `write 0 at 40000000 got an ERROR response`, so the repaired raster hook drives the fetch path rather than passing vacuously. The other four testbenches were re-run in this session and passed, as did the loader and volume host tests, though `tests/test_cart_zip.sh` was run with no cartridge folder and so compared no files, proving only that it builds. The README's recipe now lists `fpga/hdmi/hdmi_silent.sv` explicitly and a new paragraph says why, and the sentence claiming `tests/video_tb.sv` decodes frames from the TMDS words is corrected, that unit having checked RGB since entry 51. No engineering design file changed and no bitstream was rebuilt, so there was nothing to deploy and no hardware test applies. The board was found running TinyTang `7c44fb3-dirty.1491160`, newer than any firmware this log records, with the card holding `tinynes.bin` at 4,777,964 bytes and the player at 876,284 bytes, both matching entry 52. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` was not changed and no settled entry was rewritten, and validated this entry as number 54 of 100 with exactly six sections, prose in Purpose, Outcome and Next Steps, allowed Status values and only eligible paths in Files Modified.
+
+#### Next Steps:
+
+The SoC testbench now works, so the next opportunity it creates is that the video unit has no whole-SoC check of the desk layer or of a shown frame end to end, which entry 47's `LINES` read only touches. Entry 51's hardware checks remain unrun and are the oldest open item: the colour bars starting at column 0, a clean left edge on the desktop over a running game, the game picture centred, and play, sound, volume and save states as before, with seed 6 standing as the tested default only if they pass. The README paragraph that describes all four TMDS lanes leaving through `OSER10`s with `1111100000` per pixel is stale since entry 41 replaced the serialisers and needs correcting. The board's TinyTang `7c44fb3-dirty.1491160` is ahead of this log and should be recorded. The older items stand: the state's creation time waiting on TinyTang's RTC, a lost state send visible only on TinyTang's console, TinyGBC needing entry 52's format-3 read and restart, and the power-input part that measures about 0.9 ohm across VBUS and ground.
+
+#### Files Modified:
+
+- README.md
+- tests/ae350_soc_tb.sv
+
+#### Status:
+
+- Build: PASS
+- Deployment: N/A
+- User Test: N/A
+
+---

@@ -265,7 +265,20 @@ against `tests/sdram_model.sv`, a W9825G6KH-6 model that checks command
 order and timing, that video transfers reach the video unit beside the UART
 registers, and that the video unit fetches frame-buffer lines through the
 SDRAM controller while the RAM port reads the SDRAM. `TEST=1` covers the `NOBOOT` report and the CPU taking the
-UART over:
+UART over.
+
+The recipe lists `fpga/hdmi/hdmi_silent.sv` alone rather than `fpga/hdmi/*.sv`,
+because iverilog cannot elaborate hdl-util's transmitter: `packet_picker`,
+`packet_assembler` and `audio_sample_packet` use array slices, a part select on
+an array parity and constant selects inside `always_*` processes. The
+testbench carries its own `hdmi` with the transmitter's parameters and ports,
+a free-running 1650x750 raster on `clk_pixel` and `tmds` tied low, so the unit
+under test is still this project's `hdmi_silent` wrapper and the video unit
+still takes its raster from a transmitter-shaped source. Only the raster
+contract is modelled, because that is all the video unit consumes; the RGB the
+unit drives for each `cx`/`cy` is `tests/video_tb.sv`'s subject. The video-fetch
+test moves the picture by assigning that stub's `cx`/`cy`, which is where the
+video unit's `hcnt` and `vcnt` come from.
 
 ```sh
 mkdir -p build/ae350_soc_tb
@@ -273,7 +286,8 @@ for t in 0 1; do
   iverilog -g2012 -s ae350_soc_tb -Pae350_soc_tb.TEST=$t \
     -o build/ae350_soc_tb/tb$t \
     ~/oss-cad-suite/share/yosys/gowin/cells_xtra_gw5a.v \
-    fpga/ae350_soc/*.sv tests/sdram_model.sv tests/ae350_soc_tb.sv
+    fpga/hdmi/hdmi_silent.sv fpga/ae350_soc/*.sv \
+    tests/sdram_model.sv tests/ae350_soc_tb.sv
   vvp build/ae350_soc_tb/tb$t
 done
 ```
@@ -870,9 +884,9 @@ build fails unless the pixel clock meets 74.25 MHz. The TMDS
 encoder is TinyTang's (`fpga/hdmi_test/hdmi_test.v`, MIT).
 
 `tests/video_tb.sv` tests the unit on its own with a model of the SDRAM's
-video channel: registers and error responses, whole frames decoded from the
-TMDS words and compared pixel by pixel with a model of the bars and of both
-frame buffers with palette and emphasis, the sync timing, the buffer flip,
+video channel: registers and error responses, whole frames checked pixel by
+pixel against a model of the bars and of both frame buffers with palette and
+emphasis, the sync timing, the buffer flip,
 the fetch addresses, the LATE count when fetches are made too slow, the
 PIXELS and BITS registers and the line-buffer readback, and a checked frame
 at each of the three pixel aspects, whose model widens the picture and
