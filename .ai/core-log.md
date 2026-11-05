@@ -1872,3 +1872,33 @@ The SoC testbench now works, so the next opportunity it creates is that the vide
 - User Test: N/A
 
 ---
+
+## 55 COMMIT Unreleased 2026-11-04T22:39:13-07:00
+
+#### Coming From:
+
+Unreleased 2c591bf
+
+#### Purpose:
+
+Requalify the image the board was tested on before it is published as release 0.1.0, and establish the build chain that reproduces it, since a clean rebuild at the default seed produced different digests.
+
+#### Outcome:
+
+The tested image is reproducible, and only on an older toolchain. A clean rebuild at the default seed gave `93980905` for `ae350_soc.bin` and `3d5df7bd` for `ae350_soc.fs` against the tested `5cd4ab00` and `2a356060` recorded in entries 52 and 53, with no engineering file changed between the tested commit and `HEAD`. Three chains were then built over identical sources: today's apicula `495661a` with today's nextpnr `16237b0f` gave the first pair; apicula `7a82e4a` with nextpnr `7a77226c` gave `bb9832f8` and `1f1e1eb8`; and apicula `1d43011` of 2026-10-22 with nextpnr `15d96a16` of 2026-10-23 gave `2a356060` and `5cd4ab00`, byte for byte the tested image. Two runs of the current chain were identical to each other, so the build is deterministic per chain and the difference is the chain. The difference was localised before the chain was blamed: unpacked with `gowin_unpack`, the tested and current images carry identical LUT4, MUX2, IO, OSER10, DFF and block RAM placement, the same 83.10 MHz on `bus_clk` and 92.09 MHz on `pix_clk`, and differ at 104 flip-flop sites while sharing 19,278 differing configuration lines; re-packing the October-routed design with the October `gowin_pack` gave today's digest, which exonerated the packer; and that left nextpnr's generated gowin architecture, built at compile time from an apicula chipdb that the fork does not track. Reference record TOOL-024 records the pin, that the database for the tested image is `4b257561` against today's `e74b77e4`, and that apicula's PLL output-enable and PLL-to-plane commits of 2026-10-31 are what moved it. The release artifacts were then assembled and every gate re-run against this tree. The SoC testbench passed both modes, 11 `PASS` lines and one, exit 0 in each; `desk_link_tb` 8 checks, `video_tb`, `wii_pads_tb` and `i2s_out_tb` all pass; `test_loader_host.py` 6 of 6, `test_volume.sh` 9 checks, and `test_cart_zip.sh` now passes on a real archive, 1 unpacked, 1 compared, 0 bad, which closes the vacuous run noted in entry 54. The player reproduces byte-identically at `0435d849` and 876,284 bytes, with the strip convention measured rather than assumed: `strip -g` gives 876,284, while `--strip-all` and `--strip-unneeded` give 662,912 and would have shipped the wrong artifact. The gitignored `build/firmware/apps/nes_play/nes_bench.elf` was a stale 2026-10-22 build that `make` judged current, so the qualified player came from a clean `BUILD=` directory. A card-shaped bundle was staged under `build/release_0.1.0/`: `tinynes.bin` `5cd4ab00` 4,777,964 bytes, `tinynes.fs.gz` `71fe2590` which gunzips back to `2a356060`, `tinynes-play.elf` `0435d849`, and `AccuracyCoin.nes` `8ac8904a` with a `tang.ini` declaring the I2S2 on PMOD1 and leaving PMOD0 free for the controllers. Nothing was deployed and no bitstream was loaded, at the user's instruction, so no hardware result exists in this cycle and none is claimed; the qualification is that the artifacts are bit-identical to the image the user passed in entries 52 and 53 and that every simulation and host gate passes against the same tree. Two findings belong to the release rather than to this cycle's work and are carried forward as open: the bitstream is licence-clean, since the design is this project's MIT RTL, hdl-util's MIT transmitter already noticed at `fpga/hdmi/LICENSE-MIT`, TinyTang's MIT encoder and public-domain font8x8, and carries no FCEUmm at all, while `tinynes-play.elf` links FCEUmm and is therefore GPL-2.0, which the `TinyNES` README already says is not distributed and which publishing now overrides under GPL-2.0's source-availability terms, so PROV-007's "local use only" wording needs revising; and TinyTang's own released firmware `dba104c` is a strict ancestor of `42ea867`, the commit this project's save states require, so a bundled firmware would ship a card whose save states do nothing and the notes must state a minimum TinyTang commit instead. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` was not changed and no settled entry was rewritten, checked that the reference's records and fast index list the same 176 ids with DEV-020's index line out of record order as it has been since entry 42 and TOOL-024 correctly placed beside TOOL-023, and validated this entry as number 55 of 100 with exactly six sections, prose in Purpose, Outcome and Next Steps, allowed Status values and no engineering file in Files Modified.
+
+#### Next Steps:
+
+The release is ready to assemble but not to publish. The immediate handoff is that the build script does not pin the chain, so `tools/build_ae350_soc.sh` should take the apicula commit, the nextpnr commit and the chipdb digest as declared inputs and refuse to build on a different chain, because a plain run today silently produces an image that was never on hardware; until that gate exists, no image may be called qualified because it came out of the tree. Next, the release itself follows TinyTang's `v0.1.0` model: one gzipped tar of the card's contents with a card `README.md` at its top level and `root/` beneath it, release notes with fixed sections, and a SHA-256 table for every file inside, and it needs the user's version text, a card README in TinyTang's voice, and the decision on the player that PROV-007 must then record. The bundle staged here lacks the card README and the notes and has not been tarred. The board is running TinyTang `7c44fb3-dirty.1491160` from 2026-11-04, newer than any TinyTang release, so the minimum-commit statement must name it or the commit that qualifies save states. Entry 51's visual checks were confirmed by the user in this cycle, so seed 6 stands as the tested default. Open and unchanged: the README paragraph claiming all four TMDS lanes leave through `OSER10`s, stale since entry 41; DEV-020's misplaced record; the power-input part measuring about 0.9 ohm across VBUS and ground; the state's creation time waiting on TinyTang's RTC; and TinyGBC needing entry 52's format-3 read and restart.
+
+#### Files Modified:
+
+None.
+
+#### Status:
+
+- Build: PASS
+- Deployment: N/A
+- User Test: N/A
+
+---
