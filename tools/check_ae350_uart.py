@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 """Verify the AE350-started UART report in one-wire debug mode.
 
 A gate line starting with BAD, or a trace line with AHB=E, reports the first

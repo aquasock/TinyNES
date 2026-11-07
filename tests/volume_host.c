@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: GPL-3.0-only
  *
  * The master volume's gain on the PC (firmware/include/tinynes.h): unity at
  * 100 percent, so the default leaves every sample bit for bit as it was;

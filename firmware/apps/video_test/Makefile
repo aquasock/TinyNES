@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # HDMI video test: a test picture in the frame buffers, redrawn and flipped
 # every frame. Run it with:

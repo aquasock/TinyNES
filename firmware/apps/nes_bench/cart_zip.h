@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // A cartridge sent as a .zip holding one .nes (cart_zip.c).
 #ifndef CART_ZIP_H

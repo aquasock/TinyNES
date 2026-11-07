@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 `timescale 1ns/1ps
 
 module ae350_uart_tb #(

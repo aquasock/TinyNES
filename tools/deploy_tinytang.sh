@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Two-wire deploy: put the AE350 SoC image on TinyTang's SD card and load it
 # into the FPGA with the BL616's own JTAG programmer, and put the NES player

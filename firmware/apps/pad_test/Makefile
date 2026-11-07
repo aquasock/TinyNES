@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 # Four Wii Classic Controller inputs on PMOD0. Load after the ae350_soc
 # image is in the FPGA:
 #   tools/load_ae350.py build/firmware/apps/pad_test/pad_test.elf

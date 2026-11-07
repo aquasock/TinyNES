@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // A cartridge sent as a .zip: find its one .nes entry through the zip's
 // central directory and inflate it into a buffer of its own, with

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Fetches Daniel Hepper's font8x8 (public domain) at a pinned commit into
 # third_party/font8x8, which git ignores, and writes its basic Latin glyphs

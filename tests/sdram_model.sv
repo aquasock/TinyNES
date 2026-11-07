@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 `timescale 1ns/1ps
 
 // Behavioural model of one W9825G6KH-6 (16-bit SDR SDRAM, 4 banks, 13 row

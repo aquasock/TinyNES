@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: GPL-3.0-only
  *
  * TinyNES AE350 boot ROM program. It checks the fabric registers in the EXTS
  * window and tests the block RAM and the SDRAM on the RAM port with the A25

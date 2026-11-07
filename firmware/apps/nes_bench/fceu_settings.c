@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // The one setting nes_bench's driver needs from inside FCEUmm's FSettings,
 // which has no setter: FCEUI_Initialize() clears the structure, so the five

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // TinyNES HDMI video test. Loads its own palette and per-line emphasis,
 // then for FRAMES frames copies a 256x240 test picture into the frame

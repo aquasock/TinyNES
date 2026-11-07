@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 """Test the boot ROM loader against tools/load_ae350.py, on the host.
 
 Builds tests/host_loader.c with firmware/boot/load.c, connects the two over a

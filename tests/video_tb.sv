@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 // The video unit on its own: registers and error responses over AHB, and
 // whole 1280x720 frames compared, pixel by pixel, with a model of the colour
 // bars and of both frame buffers with palette and emphasis. The raster is

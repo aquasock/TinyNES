@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Fetches 100th Coin's AccuracyCoin (MIT), an NES accuracy test cartridge
 # and its assembly source, at a pinned commit into third_party/accuracycoin,

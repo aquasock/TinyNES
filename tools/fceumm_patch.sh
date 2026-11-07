@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Saves the changes made in third_party/fceumm, beyond the patches already in
 # patches/fceumm/, as the next patch of the series:

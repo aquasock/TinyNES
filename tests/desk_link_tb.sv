@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 `timescale 1ns/1ps
 
 // The FPGA UART's link mode: exts_uart and desk_link together, driven by

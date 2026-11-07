@@ -1092,12 +1092,25 @@ nextpnr options. Results go to `build/sweep/<design>-<time>/` as
 
 ## References and licensing
 
+TinyNES is **GPL-3.0-only**; the text is in `LICENSE`, and every file this
+project wrote says so in its `SPDX-License-Identifier` header. The licence was
+chosen rather than forced: the only emulator linked into a TinyNES program is
+FCEUmm, whose GPL-bearing files all grant "or any later version", so version 3
+is permitted, and the project takes it to sit alongside the other cores in this
+family — `TinyTang`'s `fpga/desktop/`, `Tang-Phosphor` and `TinyPhosphor` are
+all GPL-3.0-only. Programs built with the FCEUmm core are GPL either way.
+
 The board pin and AE350 clock facts come from the project reference library
 and the Tang-PSX/Tang-Phosphor hardware reports cited there. The RTL here is
-original MIT-licensed code, apart from the TMDS encoder in `video.sv`, which
-is TinyTang's, also MIT; `tools/fs_to_bin.py` is likewise TinyTang's MIT
-converter, copied with its notice. The desk layer's font,
-`fpga/ae350_soc/desk_font.hex`, is generated from Daniel Hepper's font8x8,
+this project's own GPL-3.0-only code, apart from the TMDS encoder in
+`video.sv`, which derives from TinyTang and is carried here under the same
+licence. `tools/fs_to_bin.py` is TinyTang's MIT converter, copied with its
+notice; it keeps MIT because that is what its own header says and MIT is
+compatible with GPL-3.0, and relabelling a verbatim copy would make a true
+notice false. hdl-util's HDMI transmitter under `fpga/hdmi/` is Sameer Puri's
+MIT code, vendored whole with its licence in `fpga/hdmi/LICENSE-MIT`, and keeps
+its terms too. The desk layer's font, `fpga/ae350_soc/desk_font.hex`, is
+generated from Daniel Hepper's font8x8,
 which is in the public domain and is itself based on public-domain VGA
 fonts by Marcel Sondaar and IBM. CERN's colibri and its SystemVerilog port are
 design practice references; their modules are not included.
@@ -1114,5 +1127,6 @@ reader links libretro-common's DEFLATE decoder from the same fetched tree,
 which carries its own MIT notice (the RetroArch team). 100th Coin's AccuracyCoin
 and TriCNES are MIT; the cartridge is fetched by
 `tools/fetch_accuracycoin.sh` and TriCNES is a reference only. The `nes_bench`
-harness is MIT-licensed, but programs built with the core are GPL and cartridge images belong to their owners; neither is
+harness is this project's own GPL-3.0-only code, but programs built with the
+core are GPL and cartridge images belong to their owners; neither is
 committed.

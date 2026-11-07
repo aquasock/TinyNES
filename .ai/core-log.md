@@ -1902,3 +1902,103 @@ None.
 - User Test: N/A
 
 ---
+
+## 56 COMMIT Unreleased 2026-11-07T09:22:16-07:00
+
+#### Coming From:
+
+Unreleased 07bcf2f
+
+#### Purpose:
+
+Move TinyNES from MIT to GPL-3.0-only, so the core carries the same licence as the rest of this family.
+
+#### Outcome:
+
+The repository is now GPL-3.0-only: `LICENSE` holds the FSF GPL-3 text verbatim, byte-identical to the copies TinyTang's `fpga/desktop/`, TinyCreature, TinyNode, TinyPhosphor and Tang-Phosphor ship (SHA-256 `3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986`), and 69 of the 70 files that carried `SPDX-License-Identifier: MIT` now say `GPL-3.0-only`. The licence was available rather than forced, and that is worth recording precisely because it decides whether this was a legal necessity or a choice: the only emulator linked into a TinyNES program is FCEUmm, and all 491 of its files that carry a GPL notice grant "or any later version", with not one version-2-only straggler among them, so version 3 is permitted on every one of them and MIT was equally permitted before. The reason to move is consistency with the family rather than compatibility. `tools/fs_to_bin.py` deliberately keeps MIT: it is TinyTang's converter copied verbatim with its own notice, TinyTang remains MIT, and relabelling a copy would make a true provenance note false for no gain, MIT being compatible with GPL-3.0; the same call was made for the same file in TinySNES in its entry 24. Three further sets of files were examined and left with their own terms rather than swept. Sameer Puri's HDMI transmitter under `fpga/hdmi/` is ten MIT files vendored whole beside `fpga/hdmi/LICENSE-MIT`, nine of which name him and one of which, `serializer.sv`, is covered by that file; rewording their headers would strip an attribution MIT requires them to carry, so they were left untouched rather than given a header asserting an authorship they do not have. `hdmi_silent.sv` in the same directory did move, because its own header calls it this project's wrapper around that transmitter and its job is to adapt the array port to the Yosys front end. And the FCEUmm patches in `patches/fceumm/` remain GPL-2.0-or-later in their own headers, which is what the code they change says. `README.md`'s "References and licensing" section was rewritten rather than edited in place, because four of its statements became false: that the RTL here is "original MIT-licensed code", that `video.sv`'s TMDS encoder is "also MIT", that `tools/fs_to_bin.py` is "likewise TinyTang's MIT converter" as if the copy shared the source's licence, and that "the `nes_bench` harness is MIT-licensed" — the harness is this project's own and now GPL-3.0-only. The section now states the licence, gives the FCEUmm "or later" reasoning that makes it permissible, and keeps each third-party component's real terms: libretro-common's DEFLATE decoder, AccuracyCoin and TriCNES stay MIT, the FCEUmm patches stay GPL-2.0-or-later, the HDMI transmitter stays MIT, and font8x8 stays public domain. Verification is proportionate to a comment-and-prose change: `git diff -U0` over every source file contains no changed line other than an `SPDX-License-Identifier` line, so no expression, port, parameter or command moved; both test scripts pass, `tests/test_cart_zip.sh` and `tests/test_volume.sh`, the second of which compiles and runs `volume_host.c` and so exercises a changed file rather than only reading it; and the eighteen changed shell and Python files pass `bash -n` and `py_compile`. No bitstream was built and nothing was deployed, because a licence header cannot alter a netlist. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff and confirmed it adds this entry and nothing else, that `.ai/core.md` was not changed and that entries 1 to 55 were not rewritten, and validated this entry as entry 56 with six sections in order, a one-sentence Purpose, prose Outcome and Next Steps, eligible Files Modified paths, permitted Status values, no self-referencing hash and a count of fifty-six against the 100-entry limit.
+
+#### Next Steps:
+
+TinyGBC is the remaining core in this pass and it does not copy TinyNES's reasoning: gambatte, the emulator its player links, is GPL-2.0-only — 64 of its files carry the licence and 189 occurrences of "version 2" come with no "any later version" anywhere, and `tools/fetch_gambatte.sh` calls it GPL-2.0 — so GPL-3 is not available to TinyGBC and it takes GPL-2.0-only, which is still an improvement because it currently has no licence file at all. The same audit is worth running over the other unlicensed cores when they are taken up, since TinyGBA, TinyMaps, TinyVCMI, TinyPetz and TinyControl have no licence file either and default copyright is stricter than any of the options being chosen here. Nothing else in this repository needs attention: the low-frequency artifact, the GSU work and the SDRAM path are as entry 55 left them, and no build or deployment was involved.
+
+#### Files Modified:
+
+- LICENSE
+- README.md
+- firmware/apps/audio_test/Makefile
+- firmware/apps/audio_test/main.c
+- firmware/apps/nes_bench/Makefile
+- firmware/apps/nes_bench/cart_zip.c
+- firmware/apps/nes_bench/cart_zip.h
+- firmware/apps/nes_bench/fceu_settings.c
+- firmware/apps/nes_bench/main.cpp
+- firmware/apps/nes_bench/rom.S
+- firmware/apps/pad_test/Makefile
+- firmware/apps/pad_test/main.c
+- firmware/apps/rt_test/Makefile
+- firmware/apps/rt_test/main.cpp
+- firmware/apps/video_test/Makefile
+- firmware/apps/video_test/main.c
+- firmware/boot/Makefile
+- firmware/boot/crt0.S
+- firmware/boot/link.ld
+- firmware/boot/load.c
+- firmware/boot/load.h
+- firmware/boot/main.c
+- firmware/common/memtest.c
+- firmware/common/memtest.h
+- firmware/common/uart.c
+- firmware/common/uart.h
+- firmware/include/tinynes.h
+- firmware/rt/crt0.S
+- firmware/rt/include/sys/dirent.h
+- firmware/rt/link.ld
+- firmware/rt/rt.mk
+- firmware/rt/syscalls.c
+- fpga/ae350_soc/ae350_soc.sv
+- fpga/ae350_soc/ahb_boot_rom.sv
+- fpga/ae350_soc/ahb_ram.sv
+- fpga/ae350_soc/ahb_sdram.sv
+- fpga/ae350_soc/desk_link.sv
+- fpga/ae350_soc/exts_uart.sv
+- fpga/ae350_soc/i2s_out.sv
+- fpga/ae350_soc/video.sv
+- fpga/ae350_soc/wii_pads.sv
+- fpga/ae350_uart/ae350_uart.sv
+- fpga/hdmi/hdmi_silent.sv
+- tests/ae350_soc_tb.sv
+- tests/ae350_uart_tb.sv
+- tests/cart_zip_host.c
+- tests/desk_link_tb.sv
+- tests/host_loader.c
+- tests/i2s_out_tb.sv
+- tests/sdram_model.sv
+- tests/test_cart_zip.sh
+- tests/test_loader_host.py
+- tests/test_volume.sh
+- tests/video_tb.sv
+- tests/volume_host.c
+- tests/wii_pads_tb.sv
+- tools/accuracycoin.py
+- tools/build_ae350_soc.sh
+- tools/build_ae350_uart.sh
+- tools/check_ae350_uart.py
+- tools/deploy_tinytang.sh
+- tools/fceumm_patch.sh
+- tools/fetch_accuracycoin.sh
+- tools/fetch_fceumm.sh
+- tools/fetch_font8x8.sh
+- tools/gen_desk_font.py
+- tools/gen_fceumm_palettes.py
+- tools/gowin_hdmi_timing.sh
+- tools/hdmi_timing.py
+- tools/load_ae350.py
+- tools/sweep.py
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---

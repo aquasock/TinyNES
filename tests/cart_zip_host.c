@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // The player's zip reader (firmware/apps/nes_bench/cart_zip.c) on the PC:
 // each .zip named on the command line is unpacked and, where a .nes of the

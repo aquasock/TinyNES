@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 # The player's zip reader on the PC (tests/cart_zip_host.c), over the .zip
 # files given or, with a folder, every .zip in it.
 #   tests/test_cart_zip.sh <folder | file.zip...>

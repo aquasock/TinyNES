@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // nes_bench: runs the FCEUmm NES emulator on a cartridge image built into
 // the program, with a scripted controller, and times each emulated frame

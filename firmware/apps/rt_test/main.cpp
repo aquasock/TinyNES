@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // TinyNES AE350 runtime self-test. Checks that the C++ runtime works
 // (static constructors, the containers, exceptions, RTTI, heap) and newlib's

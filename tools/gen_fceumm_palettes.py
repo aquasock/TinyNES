@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 """Write the preset palettes of FCEUmm's libretro driver (its palettes[] table
 in src/drivers/libretro/libretro.c, GPL-2.0, fetched by tools/fetch_fceumm.sh)
 as a C header for nes_bench: 64 RGB triples per palette, in the order the

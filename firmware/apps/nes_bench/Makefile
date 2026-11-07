@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # NES emulator benchmark: FCEUmm's emulation core, fetched by
 # tools/fetch_fceumm.sh, driven by main.cpp in place of FCEUmm's libretro

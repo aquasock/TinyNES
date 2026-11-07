@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Measurement only, never the project's build: builds fpga/ae350_soc with
 # Gowin EDA, headless (core-reference TOOL-021), to read the vendor's static

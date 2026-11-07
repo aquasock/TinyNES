@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 # The master volume's gain on the PC (tests/volume_host.c).
 set -euo pipefail
 

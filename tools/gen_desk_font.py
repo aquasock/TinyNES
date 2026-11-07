@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 """Write font8x8's basic Latin glyphs (font8x8_basic.h, public domain) as the
 desk layer's font ROM for $readmemh: 1024 lines, one row byte each, glyph c
 row r at line 8 * c + r, the least significant bit the leftmost pixel."""

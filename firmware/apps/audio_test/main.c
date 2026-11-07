@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 // Play 1 kHz on the left and 2 kHz on the right through the Pmod I2S2 on
 // PMOD1 (fpga/ae350_soc/i2s_out.sv), and check the unit: its ID, its frame
 // rate measured against the A25's cycle counter, and that the FIFO never ran

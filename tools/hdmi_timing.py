@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 """Report the timing of TinyNES's HDMI output stage from an open-flow build.
 
 nextpnr times no path into or out of an OSER10 on the GW5AST-138C (core

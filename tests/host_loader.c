@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: GPL-3.0-only
  *
  * The boot ROM loader (firmware/boot/load.c) built for the host, for
  * tests/test_loader_host.py. The UART is a pseudo-terminal whose name is

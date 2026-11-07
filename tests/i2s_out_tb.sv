@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 `timescale 1ns/1ps
 
 // i2s_out against a CS4344-style receiver: SDIN and LRCK are sampled as SCLK

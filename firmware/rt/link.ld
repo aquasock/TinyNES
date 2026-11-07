@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: GPL-3.0-only
  *
  * TinyNES AE350 runtime programs, loaded into the SDRAM by the boot ROM:
  * code, data, .bss and the heap (from _end to __heap_end) in the SDRAM below

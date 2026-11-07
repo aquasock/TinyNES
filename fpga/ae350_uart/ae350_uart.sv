@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 // First TinyNES hardware gate: the AE350 writes a sequence of data patterns
 // over AHB; fabric checks every address and data bit and reports the result
 // periodically on the FPGA UART at 115200 8N1.

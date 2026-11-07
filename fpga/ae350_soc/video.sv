@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 // HDMI (DVI) video for the A25: two 256x240 8-bit indexed frame buffers in
 // the SDRAM, a 768-entry palette and per-line colour emphasis, shown at
 // 1280x720 60 Hz with each NES pixel three rows tall and as many columns

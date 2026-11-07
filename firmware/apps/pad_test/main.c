@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 // Report Wii Classic Controller inputs over the FPGA UART as they change.
 #include <stdint.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Fetches the libretro FCEUmm core (GPL-2.0) at a pinned commit into
 # third_party/fceumm, which git ignores, and applies TinyNES's patches to it,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 `timescale 1ns/1ps
 
 // AHB-Lite master standing in for one AE350 port. push() queues transfers;
