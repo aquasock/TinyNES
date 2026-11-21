@@ -2002,3 +2002,39 @@ TinyGBC is the remaining core in this pass and it does not copy TinyNES's reason
 - User Test: N/A
 
 ---
+
+## 57 COMMIT Unreleased 2026-11-21T11:11:35-07:00
+
+#### Coming From:
+
+Unreleased 7013393
+
+#### Purpose:
+
+Let TinyTang's Classic Bluetooth pads play TinyNES beside the wired Classic Controllers, by taking the 0x09 frame TinyTang now sends.
+
+#### Outcome:
+
+The operator played TinyNES with the wired Classic and an 8BitDo over Bluetooth and found only HOME working on the 8BitDo, because the pad ends at TinyTang's BL616, which kept its buttons to itself, while this core reads its pads in its own fabric and `desk_link.sv` skipped every frame type but 0x01, 0x08 and 0x13 to 0x15. TinyTang's entry 66 sends the pads as PROT-002's 0x09, two big-endian words in its pad order with HOME in bit 12, and this cycle receives them. `desk_link.sv` keeps a four-byte 0x09 frame as `pads`, `{h2, h1}`, lets it go `HOLD_CLOCKS` (250 ms) after the last frame and when link mode ends, so a button cannot stay held when TinyTang stops sending, and ignores a shorter frame; `exts_uart.sv` reads it at `0xe800001c` as the PADS register, its register select widened from three bits to four, and `ae350_soc.sv` wires the two. `firmware/include/tinynes.h` gains `TN_LINK_PADS` and its bits, and the player's `read_pad()` in `firmware/apps/nes_bench/main.cpp` now takes TinyTang's pad n as player n through `link_held()`, each button by position to the Classic's own bit, ORed with Wii controller n before the mapping, so the user's face-button choice, HOME with L or R and the HOME and SELECT quit apply to it unchanged, and an absent wired pad no longer hides the Bluetooth one; `WII_A` and `WII_X` are now defined beside the other Classic bits, `WII_X` having lived in the DIAG block only. The operator chose that Bluetooth pad 1 is player 1 and pad 2 player 2. `tests/desk_link_tb.sv` gained a PADS section covering a frame, its hold while frames keep coming, its release after `HOLD_CLOCKS` and after a release frame, a short frame, a refused write and the clear on leaving link mode, and passes with nine PASS lines; four planted faults, no expiry, swapped words, no clear on leaving link mode and a latch on the second byte, were each caught. The whole-SoC testbench gave its baseline of eleven PASS lines in mode 0 and one in mode 1. The player was rebuilt from a fresh `build/firmware/apps/nes_play`, the stale 2026-10-22 directory entry 55 warned of being moved aside rather than trusted, and strips to 876,356 bytes, SHA-256 `6d8e8e54af1f9d92dde73e513be49e7370f342de31a9e9d85aa8955c2955122d`. `tools/build_ae350_soc.sh` at the default seed 6, with apicula `495661a` and nextpnr `16237b0f`, which is the current chain of TOOL-024 rather than the 0.1.0 release chain, gave `tinynes.bin` of 4,635,116 bytes, SHA-256 `2a52b436fb8403f02a4106d21c63dc68fa59645ff49c2ab737b8d462c428693f`, with no hold violation, 84.69 MHz on `bus_clk` and 93.24 MHz on `pix_clk` against 75 and 74.25, and the pixel clock on SPINE16 and SPINE25. `tools/deploy_tinytang.sh` put both on the card and tangloaded the core, with TinyTang firmware `e674376-dirty.d7be480`, and the operator reported every control of the 8BitDo working in a game. `README.md` documents the frame, the register and the player's use of it. The core-syntax audit was run: `.ai/core.md` and `.ai/core-syntax.md` were re-read, `.ai/core.md` was confirmed unchanged, the complete `.ai/` diff was inspected and holds this entry, dated revisions to PROT-010 and EMU-005 with PROT-010's fast-lookup line and one new routing row, the six YAML blocks parse, entries 1 to 56 were not rewritten, and this entry was validated as number 57 of 100 with six canonical sections in order, a one-sentence Purpose, prose in Outcome and Next Steps, only eligible paths in Files Modified and allowed Status values.
+
+#### Next Steps:
+
+Nothing in this core is left from the cycle. The card now holds this image and player in place of the 0.1.0 release artifacts, which remain reproducible from entry 55's chain and staged under `build/release_0.1.0/`; whether the next release carries the 0x09 receiver is the operator's call, and a release build of it would need its own seed check on the release chain. TinyGBC is the next core that skips the frame.
+
+#### Files Modified:
+
+- README.md
+- firmware/apps/nes_bench/main.cpp
+- firmware/include/tinynes.h
+- fpga/ae350_soc/ae350_soc.sv
+- fpga/ae350_soc/desk_link.sv
+- fpga/ae350_soc/exts_uart.sv
+- tests/desk_link_tb.sv
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
+
+---

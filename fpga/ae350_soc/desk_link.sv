@@ -19,6 +19,16 @@
 //                 the background, each a big-endian 15-bit {b, g, r} of five
 //                 bits each. A cell past the last is dropped.
 //   0x15 b        the layer's enable, bit 0 of b.
+//   0x09 h1 h2    TinyTang's Bluetooth pads, two big-endian words in
+//                 TinyTang's pad order (tang_pad.h): B 0x001, Y 0x002, SELECT
+//                 0x004, START 0x008, up 0x010, down 0x020, left 0x040, right
+//                 0x080, A 0x100, X 0x200, L 0x400, R 0x800 and HOME 0x1000,
+//                 active high, given to the CPU as pads (h2 in bits 31:16).
+//                 TinyTang sends them every 40 ms or so while a button is held
+//                 and once when all are released, so both are let go after
+//                 HOLD_CLOCKS without one, or when link mode ends, and a
+//                 button can never stay held because the frames stopped. A
+//                 frame shorter than four bytes changes nothing.
 // Every other type is skipped by its length. The layer is shown while the
 // link, the overlay and the enable are all on (layer_on); leaving link mode
 // clears the overlay, the enable and the cursor.
@@ -48,7 +58,8 @@ module desk_link #(
     parameter integer REFRESH_REPORTS = 25,
     parameter integer TAP_REPORTS = 13,
     parameter integer TEXT_MAX = 128,
-    parameter integer TEXT_IDLE_CLOCKS = 150000 // 2 ms
+    parameter integer TEXT_IDLE_CLOCKS = 150000, // 2 ms
+    parameter integer HOLD_CLOCKS = 18750000     // 250 ms
 ) (
     input  wire        clk,
     input  wire        resetn,
@@ -80,7 +91,9 @@ module desk_link #(
     // Bit 0 layer_on, bit 1 the overlay, bit 2 the enable, bit 3 a cell
     // was lost (sticky), bits 15:8 frames received, bits 31:16 cells
     // written (both wrap).
-    output wire [31:0] status
+    output wire [31:0] status,
+    // TinyTang's Bluetooth pads from the last 0x09 frame, {h2, h1}, or 0.
+    output wire [31:0] pads
 );
     localparam integer COLS = 80, ROWS = 45, CELLS = COLS * ROWS;
     localparam integer TA = $clog2(TEXT_MAX);
@@ -103,8 +116,11 @@ module desk_link #(
     reg [7:0] frames = 8'd0;
     reg [15:0] cells = 16'd0;
     reg id_req = 1'b0;
+    reg [31:0] pads_q = 32'd0;
+    reg [$clog2(HOLD_CLOCKS)-1:0] hold = 0;   // clocks the pads are kept for
 
     assign layer_on = link && overlay && enable;
+    assign pads = pads_q;
     assign status = {cells, frames, 4'd0, lost, enable, overlay, layer_on};
 
     always @(posedge clk or negedge resetn) begin
@@ -123,14 +139,22 @@ module desk_link #(
             cell_valid <= 1'b0;
             cell_addr <= 12'd0;
             cell_data <= 37'd0;
+            pads_q <= 32'd0;
+            hold <= 0;
         end else begin
             if (cell_valid && cell_ready)
                 cell_valid <= 1'b0;
+            if (hold != 0)
+                hold <= hold - 1'b1;
+            else
+                pads_q <= 32'd0;
             if (!link) begin
                 p <= P_MAGIC;
                 overlay <= 1'b0;
                 enable <= 1'b0;
                 cursor <= 12'd0;
+                pads_q <= 32'd0;
+                hold <= 0;
             end else if (rx_valid) begin
                 case (p)
                     P_MAGIC:
@@ -165,6 +189,11 @@ module desk_link #(
                         case (ftype)
                             8'h08: if (nth == 3'd0) overlay <= rx_data[0];
                             8'h15: if (nth == 3'd0) enable <= rx_data[0];
+                            8'h09:
+                                if (nth == 3'd3) begin
+                                    pads_q <= {b2, rx_data, b0, b1};
+                                    hold <= HOLD_CLOCKS - 1;
+                                end
                             8'h13:
                                 // b0 holds x until y arrives; a cell off the
                                 // grid parks the cursor past the last.

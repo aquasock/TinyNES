@@ -25,6 +25,7 @@ volatile uint32_t *tn_host_reg(uint32_t offset);
 #define TN_UART_RX      TN_REG(0x10) /* read: pops the oldest received byte */
 #define TN_UART_CTRL    TN_REG(0x14) /* read and write: TN_UART_LINK_MODE */
 #define TN_LINK_STATUS  TN_REG(0x18) /* read: the link's state */
+#define TN_LINK_PADS    TN_REG(0x1c) /* read: TinyTang's Bluetooth pads */
 
 #define TN_UART_TX_READY   0x01u /* the transmit holding register is free */
 #define TN_UART_TX_IDLE    0x02u /* and the last byte has left the pin */
@@ -49,6 +50,24 @@ volatile uint32_t *tn_host_reg(uint32_t offset);
 #define TN_LINK_LOST       0x8u /* a cell write was lost; sticky */
 #define TN_LINK_FRAMES(s)  (((s) >> 8) & 0xffu)
 #define TN_LINK_CELLS(s)   ((s) >> 16)
+/* PADS: TinyTang's Bluetooth pads, pad n (0 or 1) in bits 16n+15:16n, from
+ * its 0x09 frames, active high, in TinyTang's pad order (tang_pad.h): B, Y,
+ * SELECT, START, up, down, left, right, A, X, L, R from bit 0, HOME in bit
+ * 12. Zero outside link mode, and 250 ms after TinyTang's last frame. */
+#define TN_LINK_PAD(s, n)  ((uint16_t)((s) >> (16u * (n))))
+#define TN_LINK_PAD_B      0x0001u
+#define TN_LINK_PAD_Y      0x0002u
+#define TN_LINK_PAD_SELECT 0x0004u
+#define TN_LINK_PAD_START  0x0008u
+#define TN_LINK_PAD_UP     0x0010u
+#define TN_LINK_PAD_DOWN   0x0020u
+#define TN_LINK_PAD_LEFT   0x0040u
+#define TN_LINK_PAD_RIGHT  0x0080u
+#define TN_LINK_PAD_A      0x0100u
+#define TN_LINK_PAD_X      0x0200u
+#define TN_LINK_PAD_L      0x0400u
+#define TN_LINK_PAD_R      0x0800u
+#define TN_LINK_PAD_HOME   0x1000u
 
 /* HDMI video (fpga/ae350_soc/video.sv): 1280x720 60 Hz showing a 256x240
  * frame buffer at 3x, or fabric colour bars until TN_VIDEO_ENABLE is set.

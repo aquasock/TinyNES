@@ -126,7 +126,7 @@ alter BL616 firmware or the FPGA's configuration flash.
 | ROM | `0x80000000` | 32 KiB block-RAM boot ROM (`ahb_boot_rom.sv`) holding the firmware image |
 | RAM (64-bit) | `0x60000000` | 64 KiB block RAM (`ahb_ram.sv`) holding the firmware's data and stack |
 | RAM (64-bit) | `0x40000000` | 32 MiB SDRAM on the dock's J9 module (`ahb_sdram.sv`), its top 128 KiB the video frame buffers; a data access to any address on this port outside the two RAMs gets an AHB ERROR, and an instruction fetch reads zero |
-| EXTS (uncached) | `0xe8000000` | UART data `+0x00`, UART status `+0x04`, ID `0x544e3031` ("TN01") `+0x08`, scratch `+0x0c`, UART receive `+0x10`, UART mode `+0x14`, link status `+0x18` (`exts_uart.sv`, `desk_link.sv`); HDMI video from `+0x10000` (`video.sv`, below) |
+| EXTS (uncached) | `0xe8000000` | UART data `+0x00`, UART status `+0x04`, ID `0x544e3031` ("TN01") `+0x08`, scratch `+0x0c`, UART receive `+0x10`, UART mode `+0x14`, link status `+0x18`, link pads `+0x1c` (`exts_uart.sv`, `desk_link.sv`); HDMI video from `+0x10000` (`video.sv`, below) |
 
 The clocks are the same as in the UART gate: the core runs at 750 MHz and the
 buses at 75 MHz. The UART is the same FPGA UART, transmitting on U15 and
@@ -686,7 +686,8 @@ request `0x01` with `0x4e`, an ID TinyTang sends no PMOD declarations to,
 and takes `0x08` (overlay, bit 0), `0x13 x y` (the layer's cursor), `0x14`
 (cells from the cursor, 5 bytes each: the character's low 7 bits, then a
 big-endian 15-bit `{b, g, r}` foreground and background) and `0x15` (the
-layer's enable, bit 0); other types are skipped by their length. It sends,
+layer's enable, bit 0) and `0x09 h1 h2` (TinyTang's Bluetooth pads, below);
+other types are skipped by their length. It sends,
 a whole frame at a time:
 
 | Frame | When | Payload |
@@ -707,6 +708,17 @@ while the layer is shown (link, overlay and enable on), bits 1 and 2 the
 overlay and the enable, bit 3 a lost cell write, and the frames received
 and cells written in bits 15:8 and 31:16.
 
+TinyTang sends its Bluetooth pads as `0x09 h1 h2`, two big-endian words,
+every 40 ms or so while a button is held and once when all are released: B
+`0x001`, Y `0x002`, SELECT `0x004`, START `0x008`, up `0x010`, down `0x020`,
+left `0x040`, right `0x080`, A `0x100`, X `0x200`, L `0x400`, R `0x800` and
+HOME `0x1000`, active high. The link pads register at `+0x1c` holds them, pad
+1 in bits 15:0 and pad 2 in bits 31:16, and lets them go 250 ms after the
+last frame and when link mode ends, so a button cannot stay held when
+TinyTang stops sending. The player takes pad n as player n beside Wii
+controller n, button for button, so the mapping and the HOME chords apply to
+it as they do to the wired pad.
+
 The layer (`video.sv`) is 80x45 cells of 16x16 pixels, each an 8x8 glyph
 drawn twice its size, and replaces the whole 1280x720 picture, side bars
 and colour bars included, from the vertical blank after it is turned on.
@@ -723,8 +735,9 @@ the UART and the link together with an AHB master, a UART sender and a
 receiver that reads the line as frames: loader mode untouched, the core ID,
 cells from the cursor with those off the grid dropped, other frame types
 and bad lengths skipped, the overlay and enable, the joypad word, a HOME tap
-and HOME with `-`, text cut at line feeds, 128 bytes and quiet, and leaving
-link mode with text buffered. Planted faults in the length byte, the
+and HOME with `-`, text cut at line feeds, 128 bytes and quiet, the link
+pads' hold and release, and leaving link mode with text buffered and pads
+held. Planted faults in the length byte, the
 routing of received bytes, the mode write's wait, the busy status, the tap,
 the cell packing, the cursor, the length check, the refresh and the quiet
 flush each failed it. `tests/video_tb.sv` checks the layer pixel by pixel

@@ -248,7 +248,7 @@ module ae350_soc_top #(
     wire link, rx_link_valid, txt_valid, txt_ready, ln_valid, ln_ready;
     wire link_idle, link_flush;
     wire [7:0] rx_link_data, txt_data, ln_data;
-    wire [31:0] link_status;
+    wire [31:0] link_status, link_pads;
     wire [15:0] pad0_held;
     wire layer_on, cell_valid, cell_ready;
     wire [11:0] cell_addr;
@@ -304,6 +304,7 @@ module ae350_soc_top #(
         .link_idle(link_idle),
         .link_flush(link_flush),
         .link_status(link_status),
+        .link_pads(link_pads),
         .tx(uart_tx),
         .rx(uart_rx)
     );
@@ -320,7 +321,8 @@ module ae350_soc_top #(
         .cell_valid(cell_valid), .cell_addr(cell_addr), .cell_data(cell_data),
         .cell_ready(cell_ready),
         .layer_on(layer_on),
-        .status(link_status)
+        .status(link_status),
+        .pads(link_pads)
     );
 
     wire [3:0] pad_scl_in, pad_sda_in, pad_scl_low, pad_sda_low;

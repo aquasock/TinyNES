@@ -360,7 +360,7 @@ const uint16_t WII_B = 1u << 14, WII_Y = 1u << 13, WII_LEFT = 1u << 9,
 	       WII_UP = 1u << 8,
 	       WII_RIGHT = 1u << 7, WII_DOWN = 1u << 6, WII_SELECT = 1u << 4,
 	       WII_HOME = 1u << 3, WII_START = 1u << 2, WII_L = 1u << 5,
-	       WII_R = 1u << 1;
+	       WII_R = 1u << 1, WII_A = 1u << 12, WII_X = 1u << 11;
 
 // The controller buttons this program can tell apart, in the order the host's
 // setting file indexes them.  The Classic's word carries sixteen bits and only
@@ -411,19 +411,44 @@ const char *pad_state(unsigned n)
 	return s & TN_PAD_CLASSIC ? "classic" : "other";
 }
 
-// One controller as an NES pad. The NES's B and A are the Classic's Y and
-// B, the lower-left pair, as the user chose; its A and X do nothing.
-// Opposite directions together, which an NES pad cannot press, read as
-// neither.
+// TinyTang's Bluetooth pad n as the Classic's held bits, button for button
+// by position, so the mapping, the chords and the quit below take it as they
+// take the wired pad. Its stick arrives as its directions.
+uint16_t link_held(unsigned n)
+{
+	static const struct { uint16_t link, wii; } map[] = {
+		{ TN_LINK_PAD_B, WII_B },           { TN_LINK_PAD_Y, WII_Y },
+		{ TN_LINK_PAD_SELECT, WII_SELECT }, { TN_LINK_PAD_START, WII_START },
+		{ TN_LINK_PAD_UP, WII_UP },         { TN_LINK_PAD_DOWN, WII_DOWN },
+		{ TN_LINK_PAD_LEFT, WII_LEFT },     { TN_LINK_PAD_RIGHT, WII_RIGHT },
+		{ TN_LINK_PAD_A, WII_A },           { TN_LINK_PAD_X, WII_X },
+		{ TN_LINK_PAD_L, WII_L },           { TN_LINK_PAD_R, WII_R },
+		{ TN_LINK_PAD_HOME, WII_HOME },
+	};
+	const uint16_t pad = TN_LINK_PAD(TN_LINK_PADS, n);
+	uint16_t held = 0;
+	for (const auto &m : map)
+		if (pad & m.link)
+			held |= m.wii;
+	return held;
+}
+
+// One controller as an NES pad: Wii controller n and TinyTang's Bluetooth
+// pad n together, either pressing a button presses it. The NES's B and A
+// are the Classic's Y and B, the lower-left pair, as the user chose; its A
+// and X do nothing. Opposite directions together, which an NES pad cannot
+// press, read as neither.
 uint8_t read_pad(unsigned n, uint16_t &held)
 {
-	held = 0;
-	if ((TN_PAD_STATUS(n) & (TN_PAD_PRESENT | TN_PAD_CLASSIC)) !=
-	    (TN_PAD_PRESENT | TN_PAD_CLASSIC))
-		return 0;
-	const uint32_t lo = TN_PAD_DATA(n);	// captures DATA2 for the next read
-	held = (uint16_t)~TN_PAD_DATA2(n);
-	const unsigned lx = lo & 63u, ly = lo >> 8 & 63u;
+	held = link_held(n);
+	unsigned lx = 32, ly = 32;		// a centred stick
+	if ((TN_PAD_STATUS(n) & (TN_PAD_PRESENT | TN_PAD_CLASSIC)) ==
+	    (TN_PAD_PRESENT | TN_PAD_CLASSIC)) {
+		const uint32_t lo = TN_PAD_DATA(n);	// captures DATA2 for the next read
+		held |= (uint16_t)~TN_PAD_DATA2(n);
+		lx = lo & 63u;
+		ly = lo >> 8 & 63u;
+	}
 
 	uint8_t joy = 0;
 	const uint8_t *map = host_settings.pad_map + (n != 0 ? 8 : 0);
@@ -495,7 +520,6 @@ void send_audio(const int32_t *sound, int32_t count, uint32_t level,
 #ifdef NES_DIAG
 const uint64_t FRAME_CYCLES = 12500000u;     // 750 MHz / 60 Hz
 const uint64_t PERIOD_SLACK = 3750u;         // 5 us, the EXTS polling
-const uint16_t WII_X = 1u << 11;
 const unsigned EVENTS_PER_SECOND = 3;
 
 // A frame's non-zero pixels and the bits seen 1 (low byte) and 0 (high byte),

@@ -14,6 +14,7 @@ module desk_link_tb;
     localparam integer TAP_REPORTS = 3;
     localparam integer TEXT_MAX = 128;
     localparam integer TEXT_IDLE_CLOCKS = 3000;
+    localparam integer HOLD_CLOCKS = 20000;
     localparam [31:0] BASE = 32'he8000000;
 
     reg clk = 1'b0;
@@ -30,7 +31,7 @@ module desk_link_tb;
     wire link, rx_link_valid, txt_valid, txt_ready, ln_valid, ln_ready;
     wire link_idle, link_flush, cpu_owns, tx;
     wire [7:0] rx_link_data, txt_data, ln_data;
-    wire [31:0] link_status;
+    wire [31:0] link_status, link_pads;
     reg rx = 1'b1;
     reg [15:0] pad_held = 16'd0;
     wire cell_valid, layer_on;
@@ -47,13 +48,13 @@ module desk_link_tb;
         .txt_valid(txt_valid), .txt_data(txt_data), .txt_ready(txt_ready),
         .ln_valid(ln_valid), .ln_data(ln_data), .ln_ready(ln_ready),
         .link_idle(link_idle), .link_flush(link_flush), .link_status(link_status),
-        .tx(tx), .rx(rx)
+        .link_pads(link_pads), .tx(tx), .rx(rx)
     );
 
     desk_link #(
         .REPORT_CLOCKS(REPORT_CLOCKS), .REFRESH_REPORTS(REFRESH_REPORTS),
         .TAP_REPORTS(TAP_REPORTS), .TEXT_MAX(TEXT_MAX),
-        .TEXT_IDLE_CLOCKS(TEXT_IDLE_CLOCKS)
+        .TEXT_IDLE_CLOCKS(TEXT_IDLE_CLOCKS), .HOLD_CLOCKS(HOLD_CLOCKS)
     ) desk (
         .clk(clk), .resetn(resetn), .link(link),
         .rx_valid(rx_link_valid), .rx_data(rx_link_data),
@@ -62,7 +63,8 @@ module desk_link_tb;
         .ln_valid(ln_valid), .ln_data(ln_data), .ln_ready(ln_ready),
         .idle(link_idle), .pad_held(pad_held),
         .cell_valid(cell_valid), .cell_addr(cell_addr), .cell_data(cell_data),
-        .cell_ready(cell_ready), .layer_on(layer_on), .status(link_status)
+        .cell_ready(cell_ready), .layer_on(layer_on), .status(link_status),
+        .pads(link_pads)
     );
 
     // ----------------------------------------------------------- the CPU --
@@ -149,6 +151,17 @@ module desk_link_tb;
             send_byte(ftype);
             for (i = 0; i < n; i = i + 1)
                 send_byte(frame_out[i]);
+        end
+    endtask
+
+    // TinyTang's Bluetooth pads, as a 0x09 frame: h1 then h2, big-endian.
+    task send_pads(input [15:0] h1, input [15:0] h2);
+        begin
+            frame_out[0] = h1[15:8];
+            frame_out[1] = h1[7:0];
+            frame_out[2] = h2[15:8];
+            frame_out[3] = h2[7:0];
+            send_frame(8'h09, 4);
         end
     endtask
 
@@ -509,6 +522,52 @@ module desk_link_tb;
         expect_text("xy", 2);
         $display("PASS: link text in frames: lines, %0d-byte cuts and quiet flushes", TEXT_MAX);
 
+        // TinyTang's Bluetooth pads: a 0x09 frame is PADS, kept while frames
+        // keep coming, let go HOLD_CLOCKS after the last; a short frame
+        // changes nothing, and PADS cannot be written.
+        rd(32'h1c, v);
+        if (v !== 32'd0)
+            $fatal(1, "PADS is %08x before any 0x09 frame", v);
+        send_pads(16'h0108, 16'h1004);   // A + START; HOME + SELECT
+        wait_clocks(100);
+        rd(32'h1c, v);
+        if (v !== 32'h1004_0108)
+            $fatal(1, "PADS is %08x after a 0x09 frame, expected 10040108", v);
+        for (i = 0; i < 4; i = i + 1) begin
+            wait_clocks(HOLD_CLOCKS / 2);
+            send_pads(16'h0108, 16'h1004);
+        end
+        rd(32'h1c, v);
+        if (v !== 32'h1004_0108)
+            $fatal(1, "PADS %08x lapsed while frames kept coming", v);
+        frame_out[0] = 8'h0f;
+        frame_out[1] = 8'hff;
+        send_frame(8'h09, 2);
+        wait_clocks(100);
+        rd(32'h1c, v);
+        if (v !== 32'h1004_0108)
+            $fatal(1, "a short 0x09 frame changed PADS to %08x", v);
+        wait_clocks(HOLD_CLOCKS);
+        rd(32'h1c, v);
+        if (v !== 32'd0)
+            $fatal(1, "PADS %08x was kept after the frames stopped", v);
+        send_pads(16'h0001, 16'h0000);
+        wait_clocks(100);
+        send_pads(16'h0000, 16'h0000);
+        wait_clocks(100);
+        rd(32'h1c, v);
+        if (v !== 32'd0)
+            $fatal(1, "a release left PADS at %08x", v);
+        ahb(BASE + 32'h1c, 1'b1, 32'h1234, v, e);
+        if (e !== 1'b1)
+            $fatal(1, "a write to PADS did not get ERROR");
+        send_pads(16'h0010, 16'h0000);   // held into the end of link mode
+        wait_clocks(100);
+        rd(32'h1c, v);
+        if (v !== 32'h0000_0010)
+            $fatal(1, "PADS is %08x, expected 00000010", v);
+        $display("PASS: Bluetooth pads in PADS, held %0d clocks past the last frame", HOLD_CLOCKS);
+
         // Back to loader mode with text buffered: the CTRL write sends it
         // first, then the CPU's bytes go out raw again.
         put_char("e");
@@ -531,6 +590,9 @@ module desk_link_tb;
         rd(32'h18, v);
         if (layer_on || v[2:0] !== 3'b000)
             $fatal(1, "LINK status %08x after leaving link mode", v);
+        rd(32'h1c, v);
+        if (v !== 32'd0)
+            $fatal(1, "PADS %08x kept after leaving link mode", v);
         wait_clocks(REPORT_CLOCKS * (REFRESH_REPORTS + 1));
         if (line_r != line_w)
             $fatal(1, "joypad reports in loader mode");
