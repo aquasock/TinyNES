@@ -694,6 +694,7 @@ a whole frame at a time:
 |---|---|---|
 | `0x01` | asked | `0x4e` |
 | `0x03` | every 20 ms when it changes, and every 500 ms | controller 1 as TinyTang's pad word, then a zero word: D-pad up `0x010`, down `0x020`, left `0x040`, right `0x080`, the Classic's B as `0x100`, its Y as `0x001`, and LB `0x400` for 260 ms after a tap of HOME (pressed and released with nothing else pressed) |
+| `0x21` | every 20 ms while Wii controller 1 is a Classic that has reported | its format-3 report as it sent it: the 8-bit sticks LX, RX, LY, RY, then the two button bytes, active low, which TinyTang reads as the Classic on its own bus, so over a running game the wired pad drives TinyDesk as it does on the desktop |
 | `0x20` | after a line feed, 128 bytes, or 2 ms without a byte | the CPU's text |
 
 TinyTang flips its overlay on LB's rising edge and reads the newest report
@@ -736,8 +737,8 @@ receiver that reads the line as frames: loader mode untouched, the core ID,
 cells from the cursor with those off the grid dropped, other frame types
 and bad lengths skipped, the overlay and enable, the joypad word, a HOME tap
 and HOME with `-`, text cut at line feeds, 128 bytes and quiet, the link
-pads' hold and release, and leaving link mode with text buffered and pads
-held. Planted faults in the length byte, the
+pads' hold and release, Wii controller 1's report at every tick and only
+while it is valid, and leaving link mode with text buffered and pads held. Planted faults in the length byte, the
 routing of received bytes, the mode write's wait, the busy status, the tap,
 the cell packing, the cursor, the length check, the refresh and the quiet
 flush each failed it. `tests/video_tb.sv` checks the layer pixel by pixel

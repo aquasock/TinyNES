@@ -2038,3 +2038,38 @@ Nothing in this core is left from the cycle. The card now holds this image and p
 - User Test: PASS
 
 ---
+
+## 58 COMMIT Unreleased 2026-11-21T11:59:23-07:00
+
+#### Coming From:
+
+Unreleased d84d43c
+
+#### Purpose:
+
+Send Wii controller 1's full report up the link so TinyTang can drive TinyDesk over a running game with the wired Classic as it does with the 8BitDo Bluetooth pad.
+
+#### Outcome:
+
+The operator found that over a running game the wired Classic did not drive TinyDesk the way the 8BitDo does, because TinyTang reads a Classic only on the desktop core's I2C bus, which this core replaces, and so saw only the 0x03 pad word, whose d-pad moved its old pad-word pointer, with no sticks and none of its keys. This core already reads the whole format-3 report, so it now sends it. In `fpga/ae350_soc/wii_pads.sv` each bus master keeps the last report's four stick bytes as `axes` beside the format-1 packing its registers keep, and the module gives `desk_link` controller 0's report as `pad0_report`, format-3 bytes 0 to 3 and 6 and 7, with `pad0_valid`, which is set only once the controller has reported since it was last found, by a change in its read count rather than a nonzero one since that count wraps, so a report from before an unplug is never offered. `desk_link.sv` sends it as response 0x21, six bytes, at every 20 ms report tick while it is valid, in link mode only, after the ID and the pad report and before text; its byte selection was restructured by frame kind, with the length now computed from the last byte for every kind, and `ae350_soc.sv` wires the two. The TinyTang half is that repository's entry 67, which reads 0x21 as the Classic on its own bus and takes only LB from the 0x03 word meanwhile. `tests/desk_link_tb.sv` gained a section checking the report's bytes, one per tick, a change, none without a controller and none in loader mode, beside the joypad report, with `next_frame` skipping 0x21 frames unless wanted and a take-any mode for draining, and passes with ten PASS lines; `tests/wii_pads_tb.sv` now checks `pad0_report` against the model's format-3 bytes and `pad0_valid` across an unplug and a replug, and passes. Of eight mutations, five were caught at once, all three in `wii_pads.sv` and two of five in `desk_link.sv`; two of the misses were two redundant validity checks covering for each other, so the second, at the moment of sending, was removed, after which sending without a valid report is caught; the last, not clearing a pending report when link mode ends, is equivalent, because leaving link mode is a mode write that waits for the link to fall idle. The whole-SoC testbench gave its baseline of eleven PASS lines in mode 0 and one in mode 1. A first bitstream build was stopped because it had started before that removal, and the rebuild at the default seed 6 with apicula `495661a` and nextpnr `16237b0f` gave `tinynes.bin` of 4,777,964 bytes, SHA-256 `856ffce19a89627da93c15f60ede83dff0bb9d697c09fc01630c23bd4bb29406`, with no hold violation, 84.96 MHz on `bus_clk` and 83.68 MHz on `pix_clk` against 75 and 74.25, and the pixel clock on SPINE16 and SPINE25. The player is unchanged from entry 57 and was redeployed byte for byte at `6d8e8e54af1f9d92dde73e513be49e7370f342de31a9e9d85aa8955c2955122d`. `tools/deploy_tinytang.sh` put both on the card and tangloaded the core with TinyTang firmware `606b98c-dirty.1f2522c`; the operator asked for this handoff before testing, so the wired Classic over a running game has not been tried. `README.md` documents the frame. The core-syntax audit was run: `.ai/core.md` and `.ai/core-syntax.md` were re-read, `.ai/core.md` was confirmed unchanged, the complete `.ai/` diff was inspected and holds this entry and dated revisions to PROT-010 and WII-001 with PROT-010's fast-lookup line, the six YAML blocks parse, entries 1 to 57 were not rewritten, and this entry was validated as number 58 of 100 with six canonical sections in order, a one-sentence Purpose, prose in Outcome and Next Steps, only eligible paths in Files Modified and allowed Status values.
+
+#### Next Steps:
+
+The card already holds this core, so the next step is the operator's test recorded in TinyTang's entry 67: over a running game, TinyDesk driven by the wired Classic with the 8BitDo's map, the d-pad as arrows without the old pointer, a Home tap swapping back, the HOME chords still the game's, and play unchanged. Entry 57's release note stands: the card carries this image in place of the 0.1.0 artifacts, which remain reproducible from entry 55's chain.
+
+#### Files Modified:
+
+- README.md
+- fpga/ae350_soc/ae350_soc.sv
+- fpga/ae350_soc/desk_link.sv
+- fpga/ae350_soc/wii_pads.sv
+- tests/desk_link_tb.sv
+- tests/wii_pads_tb.sv
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: NOT RUN
+
+---

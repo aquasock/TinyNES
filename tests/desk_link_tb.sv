@@ -34,6 +34,8 @@ module desk_link_tb;
     wire [31:0] link_status, link_pads;
     reg rx = 1'b1;
     reg [15:0] pad_held = 16'd0;
+    reg [47:0] wii_report = 48'd0;
+    reg wii_valid = 1'b0;
     wire cell_valid, layer_on;
     wire [11:0] cell_addr;
     wire [36:0] cell_data;
@@ -62,6 +64,7 @@ module desk_link_tb;
         .flush(link_flush),
         .ln_valid(ln_valid), .ln_data(ln_data), .ln_ready(ln_ready),
         .idle(link_idle), .pad_held(pad_held),
+        .wii_report(wii_report), .wii_valid(wii_valid),
         .cell_valid(cell_valid), .cell_addr(cell_addr), .cell_data(cell_data),
         .cell_ready(cell_ready), .layer_on(layer_on), .status(link_status),
         .pads(link_pads)
@@ -215,13 +218,16 @@ module desk_link_tb;
         end
     endtask
 
-    // The next frame; joypad reports are kept as the newest and skipped
-    // unless want is 0x03.
+    // The next frame; joypad reports and Wii reports are kept as the newest
+    // and skipped unless they are the type wanted. want 0 takes any one
+    // frame, to drain the line.
     reg [7:0] f_type;
     integer f_len;
     reg [7:0] f_body [0:2047];
     reg [15:0] j1_last = 16'hffff;
     integer pads_seen = 0;
+    reg [47:0] wii_last = 48'd0;
+    integer wiis_seen = 0;
     task next_frame(input [7:0] want, input integer timeout_us);
         reg [7:0] b, hi, lo;
         integer i;
@@ -250,9 +256,16 @@ module desk_link_tb;
                     j1_last = {f_body[0], f_body[1]};
                     pads_seen = pads_seen + 1;
                 end
-                done = f_type == want || f_type != 8'h03;
+                if (f_type == 8'h21) begin
+                    if (f_len != 6)
+                        $fatal(1, "bad Wii report, %0d bytes", f_len);
+                    wii_last = {f_body[5], f_body[4], f_body[3], f_body[2], f_body[1], f_body[0]};
+                    wiis_seen = wiis_seen + 1;
+                end
+                done = want == 8'h00 || f_type == want ||
+                       (f_type != 8'h03 && f_type != 8'h21);
             end
-            if (f_type !== want)
+            if (want != 8'h00 && f_type !== want)
                 $fatal(1, "frame type %02x, expected %02x", f_type, want);
         end
     endtask
@@ -568,6 +581,44 @@ module desk_link_tb;
             $fatal(1, "PADS is %08x, expected 00000010", v);
         $display("PASS: Bluetooth pads in PADS, held %0d clocks past the last frame", HOLD_CLOCKS);
 
+        // Wii controller 1's report: a 0x21 frame at every tick while the
+        // controller is a present Classic that has reported, its bytes as
+        // the controller sent them, beside the joypad reports; none without.
+        wii_report = {8'hef, 8'hbf, 8'h84, 8'h7e, 8'h82, 8'h80};
+        wii_valid = 1'b1;
+        next_frame(8'h21, 2000);
+        if (f_body[0] !== 8'h80 || f_body[1] !== 8'h82 || f_body[2] !== 8'h7e ||
+            f_body[3] !== 8'h84 || f_body[4] !== 8'hbf || f_body[5] !== 8'hef)
+            $fatal(1, "Wii report %02x %02x %02x %02x %02x %02x", f_body[0], f_body[1],
+                   f_body[2], f_body[3], f_body[4], f_body[5]);
+        wiis_seen = 0;
+        wait_clocks(REPORT_CLOCKS * 10);
+        while (line_r != line_w)
+            next_frame(8'h00, 100);
+        if (wiis_seen < 9 || wiis_seen > 11)
+            $fatal(1, "%0d Wii reports in 10 ticks", wiis_seen);
+        wii_report = {8'hff, 8'hfe, 8'h80, 8'h20, 8'h80, 8'hf0};
+        next_frame(8'h21, 2000);
+        if (wii_last !== wii_report)
+            next_frame(8'h21, 2000);
+        if (wii_last !== wii_report)
+            $fatal(1, "Wii report %012x after a change, expected %012x", wii_last, wii_report);
+        pad_held = 16'd1 << 8;            // the joypad report still goes
+        expect_pad(16'h0010);
+        pad_held = 16'd0;
+        expect_pad(16'h0000);
+        wii_valid = 1'b0;
+        wait_clocks(REPORT_CLOCKS);
+        while (line_r != line_w)
+            next_frame(8'h00, 100);
+        wiis_seen = 0;
+        wait_clocks(REPORT_CLOCKS * 4);
+        while (line_r != line_w)
+            next_frame(8'h00, 100);
+        if (wiis_seen != 0)
+            $fatal(1, "%0d Wii reports with no controller", wiis_seen);
+        $display("PASS: Wii controller 1's report as 0x21 at every tick while present");
+
         // Back to loader mode with text buffered: the CTRL write sends it
         // first, then the CPU's bytes go out raw again.
         put_char("e");
@@ -593,9 +644,11 @@ module desk_link_tb;
         rd(32'h1c, v);
         if (v !== 32'd0)
             $fatal(1, "PADS %08x kept after leaving link mode", v);
+        wii_valid = 1'b1;
         wait_clocks(REPORT_CLOCKS * (REFRESH_REPORTS + 1));
         if (line_r != line_w)
-            $fatal(1, "joypad reports in loader mode");
+            $fatal(1, "joypad or Wii reports in loader mode");
+        wii_valid = 1'b0;
         send_byte(8'h5a);
         wait_clocks(400);
         rd(32'h10, v);
