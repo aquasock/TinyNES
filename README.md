@@ -1,11 +1,13 @@
 # TinyNES
 
-TinyNES is an open-source NES project for the Tang Console 138K. Its planned
-emulator runs on the FPGA's hard AE350 RISC-V CPU. FPGA logic will handle board
-I/O and the memory and display paths. The emulator is the libretro
+TinyNES is an open-source NES for the Tang Console 138K. The emulator runs on
+the FPGA's hard AE350 RISC-V CPU, and FPGA logic handles the board's I/O, the
+SDRAM, HDMI video, I2S audio, the Wii Classic Controller buses and the TinyDesk
+layer. It is played from TinyTang's TinyNES window and ships on TinyTang's
+release card from v0.2.0. The emulator is the libretro
 [FCEUmm](https://github.com/libretro/libretro-fceumm) core, fetched at a
-pinned commit for a headless benchmark; its source is not part of this
-repository. libretro [Nestopia](https://github.com/libretro/nestopia) was
+pinned commit; its source is not part of this repository. The project began
+with libretro [Nestopia](https://github.com/libretro/nestopia), which was
 measured the same way and dropped as the slower of the two on the A25.
 
 ## Power

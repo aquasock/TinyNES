@@ -2073,3 +2073,33 @@ The card already holds this core, so the next step is the operator's test record
 - User Test: NOT RUN
 
 ---
+
+## 59 COMMIT Unreleased 2026-11-22T10:29:23-07:00
+
+#### Coming From:
+
+Unreleased 94b3e83
+
+#### Purpose:
+
+Make the README's opening describe TinyNES as it is now, integrated and shipping, rather than as a planned emulator, at the operator's request during a documentation pass across the TinyTang ecosystem.
+
+#### Outcome:
+
+The opening said the emulator was planned and that FPGA logic will handle board I/O, both written before the player existed. It now says the emulator runs on the AE350 and the fabric handles the board's I/O, the SDRAM, HDMI video, I2S audio, the Wii Classic Controller buses and the TinyDesk layer, that TinyNES is played from TinyTang's TinyNES window and ships on TinyTang's release card from v0.2.0, as that repository's `docs/releases/v0.2.0.md` records, and that the project began with libretro Nestopia and dropped it as the slower core on the A25, as the operator asked it to say. The repository's GitHub description was changed the same day from "Nestopia libretro core ported to the AE350" to name FCEUmm and the Nestopia start. Nothing else in the README was changed: its technical sections already describe the 0x09 and 0x21 frames of entries 57 and 58. Nothing was built or deployed. The core-syntax audit was run: `.ai/core.md` and `.ai/core-syntax.md` were re-read, `.ai/core.md` was confirmed unchanged, the complete `.ai/` diff was inspected and holds only this entry, and this entry was validated as number 59 of 100 with six canonical sections in order, a one-sentence Purpose, prose in Outcome and Next Steps, only eligible paths in Files Modified and allowed Status values.
+
+#### Next Steps:
+
+Entry 58's next steps stand.
+
+#### Files Modified:
+
+- README.md
+
+#### Status:
+
+- Build: N/A
+- Deployment: N/A
+- User Test: N/A
+
+---
