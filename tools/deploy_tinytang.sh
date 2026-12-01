@@ -26,6 +26,8 @@ NEXTPNR_HIMBAECHEL=${NEXTPNR_HIMBAECHEL:-$tang_tools/nextpnr-mathieufro/nextpnr-
 GOWINHOME=${GOWINHOME:-$tang_tools/gowin-1.9.11.03}
 PYDEPS=${PYDEPS:-$tang_tools/pydeps}
 export TANG_TOOLS="$tang_tools" OSS_CAD_SUITE NEXTPNR_HIMBAECHEL GOWINHOME PYDEPS
+XPK_BIN=${XPK_BIN:-$tang_tools/xpack-riscv-none-elf-gcc-15.2.0-1}
+export XPK_BIN
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tinytang="${TINYTANG_DIR:-$(dirname "$root")/TinyTang}"

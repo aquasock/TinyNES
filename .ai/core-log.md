@@ -2138,3 +2138,33 @@ No reference to `/home/vash` remains in this repository's scripts, makefiles or 
 - User Test: N/A
 
 ---
+
+## 61 COMMIT Unreleased 2026-11-30T17:21:45-07:00
+
+#### Coming From:
+
+Unreleased 531c819
+
+#### Purpose:
+
+Correct a silent path fault in entry 60's preamble, which left `XPK_BIN` undefined in `tools/deploy_tinytang.sh`.
+
+#### Outcome:
+
+`tools/deploy_tinytang.sh` used `XPK_BIN` for its cross prefix — `$XPK_BIN/bin/riscv-none-elf-strip` — but entry 60's preamble defined that variable only in files where it was already written that way, which this one was not, so after entry 60 the prefix would have resolved to `/bin/riscv-none-elf-strip` and failed at the point of stripping rather than at a missing toolchain. The preamble now defines `XPK_BIN` from `tang_tools` and exports it, the script parses, and the resolved binary was confirmed present by evaluating the preamble at the script's real depth with nothing inherited. The same fault was found and fixed in TinyPhosphor's `tools/open/ae350_player.sh` in the same pass, where it is recorded in that repository's own entry. Nothing else in this repository was affected: no other file here uses either derived variable, and the remaining scripts' `$HOME` defaults name variables the preamble does define. `.ai/core.md` was not changed. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` unchanged and that no settled log entry was altered, checked this entry's six sections and their canonical order, prose in Outcome and Next Steps, allowed Status values, and that the active log holds 61 of the 100 entries the ring buffer allows.
+
+#### Next Steps:
+
+No reference to `/home/vash` remains in this repository's build files and every preamble it now carries defines each variable its scripts use. The engineering work this log carries is unchanged, and the next cycle continues from wherever entry 59 left the desktop core. Entry 60's claim that `firmware/boot` builds from a stripped environment stands and was re-tested.
+
+#### Files Modified:
+
+- tools/deploy_tinytang.sh
+
+#### Status:
+
+- Build: PASS
+- Deployment: N/A
+- User Test: N/A
+
+---
