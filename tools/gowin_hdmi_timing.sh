@@ -15,9 +15,19 @@
 # definitions. The reports land in <out-dir>/impl/pnr/.
 set -euo pipefail
 
+# Toolchains live in the shared Tang-Build checkout beside this repository;
+# TANG_TOOLS (or OSS_CAD_SUITE / NEXTPNR_HIMBAECHEL / GOWINHOME / PYDEPS)
+# overrides.
+tang_tools=${TANG_TOOLS:-$(cd -- "$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)/../Tang-Build/toolchain" 2>/dev/null && pwd)}
+OSS_CAD_SUITE=${OSS_CAD_SUITE:-$tang_tools/oss-cad-suite}
+NEXTPNR_HIMBAECHEL=${NEXTPNR_HIMBAECHEL:-$tang_tools/nextpnr-mathieufro/nextpnr-himbaechel}
+GOWINHOME=${GOWINHOME:-$tang_tools/gowin-1.9.11.03}
+PYDEPS=${PYDEPS:-$tang_tools/pydeps}
+export TANG_TOOLS="$tang_tools" OSS_CAD_SUITE NEXTPNR_HIMBAECHEL GOWINHOME PYDEPS
+
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 out="${1:-$root/build/gowin_hdmi}"
-gowin="${GOWINHOME:-$HOME/tools/gowin-1.9.11.03}"
+gowin="$GOWINHOME"
 src="$root/fpga/ae350_soc"
 
 [[ -x "$gowin/IDE/bin/gw_sh" ]] || { echo "missing Gowin EDA: $gowin" >&2; exit 2; }

@@ -2103,3 +2103,38 @@ Entry 58's next steps stand.
 - User Test: N/A
 
 ---
+
+## 60 COMMIT Unreleased 2026-11-30T17:15:36-07:00
+
+#### Coming From:
+
+Unreleased f0f8501
+
+#### Purpose:
+
+Repoint this project's toolchain references from `/home/vash`, which no longer holds them, into the shared `Tang-Build/toolchain` tree the sibling projects now use.
+
+#### Outcome:
+
+TinyNES builds again now that the toolchains it names live in the synced tree, which was demonstrated rather than assumed: `firmware/boot` builds from a stripped environment (`env -i`, nothing inherited) after the change, where before it failed on a missing `riscv-none-elf-gcc`. The cross compiler default moved from `$(HOME)/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin` to `$(TANG_TOOLS)/xpack-riscv-none-elf-gcc-15.2.0-1/bin` in both `firmware/boot/Makefile` and `firmware/rt/rt.mk`, with `TANG_TOOLS ?= $(abspath $(ROOT)/../Tang-Build/toolchain)` so a moved checkout still resolves. Four scripts — `tools/build_ae350_soc.sh`, `tools/build_ae350_uart.sh`, `tools/deploy_tinytang.sh` and `tools/gowin_hdmi_timing.sh` — gained one preamble that derives `tang_tools` from the repository root through `git rev-parse --show-toplevel`, defines `OSS_CAD_SUITE`, `NEXTPNR_HIMBAECHEL`, `GOWINHOME` and `PYDEPS` from it with each variable keeping its own override, and replaces every `$HOME` default with the variable; all four parse and each was proved by tracing a real invocation to the resolved paths. Two faults of this cycle's own making were found and fixed before committing, both silent rather than loud: the first version of the preamble was skipped for files whose defaults were written `${VAR:-…}`, because the test looked for `$VAR` and `$` there is followed by `{`, so the variables would have been empty; and a stray `export` of two unset toolchain variables was emitted into scripts that never used them. `.ai/core.md` was not changed. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` unchanged and that no settled log entry was altered, checked this entry's six sections and their canonical order, prose in Outcome and Next Steps, allowed Status values, and that the active log holds 60 of the 100 entries the ring buffer allows.
+
+#### Next Steps:
+
+No reference to `/home/vash` remains in this repository's scripts, makefiles or Python tools. The engineering work this log carries is otherwise unchanged: the open-flow AE350 system, the HDMI transmitter and the clock findings all stand as recorded, and the next cycle continues from wherever entry 59 left the desktop core.
+
+#### Files Modified:
+
+- firmware/boot/Makefile
+- firmware/rt/rt.mk
+- tools/build_ae350_soc.sh
+- tools/build_ae350_uart.sh
+- tools/deploy_tinytang.sh
+- tools/gowin_hdmi_timing.sh
+
+#### Status:
+
+- Build: PASS
+- Deployment: N/A
+- User Test: N/A
+
+---

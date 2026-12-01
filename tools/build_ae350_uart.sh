@@ -2,6 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
 
+# Toolchains live in the shared Tang-Build checkout beside this repository;
+# TANG_TOOLS (or OSS_CAD_SUITE / NEXTPNR_HIMBAECHEL / GOWINHOME / PYDEPS)
+# overrides.
+tang_tools=${TANG_TOOLS:-$(cd -- "$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)/../Tang-Build/toolchain" 2>/dev/null && pwd)}
+OSS_CAD_SUITE=${OSS_CAD_SUITE:-$tang_tools/oss-cad-suite}
+NEXTPNR_HIMBAECHEL=${NEXTPNR_HIMBAECHEL:-$tang_tools/nextpnr-mathieufro/nextpnr-himbaechel}
+GOWINHOME=${GOWINHOME:-$tang_tools/gowin-1.9.11.03}
+PYDEPS=${PYDEPS:-$tang_tools/pydeps}
+export TANG_TOOLS="$tang_tools" OSS_CAD_SUITE NEXTPNR_HIMBAECHEL GOWINHOME PYDEPS
+
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 src="$root/fpga/ae350_uart"
 diag="${TINY_NES_UART_DIAG:-0}"
@@ -18,10 +28,10 @@ else
     echo "TINY_NES_UART_DIAG must be 0, 1, or 2" >&2
     exit 2
 fi
-suite="${OSS_CAD_SUITE:-$HOME/oss-cad-suite}"
-nextpnr="${NEXTPNR_HIMBAECHEL:-$HOME/tools/nextpnr-mathieufro/nextpnr-himbaechel}"
+suite="$OSS_CAD_SUITE"
+nextpnr="$NEXTPNR_HIMBAECHEL"
 apycula="${APICULA_FORK:-$(dirname "$root")/apicula-mathieufro}"
-pydeps="${PYDEPS:-$HOME/tools/pydeps}"
+pydeps="$PYDEPS"
 device=GW5AST-LV138PG484AC1/I0
 family=GW5AST-138C
 

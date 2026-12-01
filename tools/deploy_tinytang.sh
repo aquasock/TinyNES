@@ -17,6 +17,16 @@
 # Programs are then loaded with tools/load_ae350.py --tinytang.
 set -euo pipefail
 
+# Toolchains live in the shared Tang-Build checkout beside this repository;
+# TANG_TOOLS (or OSS_CAD_SUITE / NEXTPNR_HIMBAECHEL / GOWINHOME / PYDEPS)
+# overrides.
+tang_tools=${TANG_TOOLS:-$(cd -- "$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)/../Tang-Build/toolchain" 2>/dev/null && pwd)}
+OSS_CAD_SUITE=${OSS_CAD_SUITE:-$tang_tools/oss-cad-suite}
+NEXTPNR_HIMBAECHEL=${NEXTPNR_HIMBAECHEL:-$tang_tools/nextpnr-mathieufro/nextpnr-himbaechel}
+GOWINHOME=${GOWINHOME:-$tang_tools/gowin-1.9.11.03}
+PYDEPS=${PYDEPS:-$tang_tools/pydeps}
+export TANG_TOOLS="$tang_tools" OSS_CAD_SUITE NEXTPNR_HIMBAECHEL GOWINHOME PYDEPS
+
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tinytang="${TINYTANG_DIR:-$(dirname "$root")/TinyTang}"
 port="${TINYTANG_PORT:-/dev/ttyACM0}"
@@ -24,7 +34,7 @@ image="${1:-$root/build/ae350_soc/ae350_soc.bin}"
 remote="${TINYNES_REMOTE:-/root/cores/console138k/tinynes.bin}"
 player="$root/build/firmware/apps/nes_play/nes_bench.elf"
 player_remote=/root/ae350/tinynes-play.elf
-strip="${RISCV_BIN:-$HOME/tools/xpack-riscv-none-elf-gcc-15.2.0-1/bin}/riscv-none-elf-strip"
+strip="${RISCV_BIN:-$XPK_BIN/bin}/riscv-none-elf-strip"
 
 [[ -f "$image" ]] || { echo "missing image: $image (run tools/build_ae350_soc.sh)" >&2; exit 2; }
 [[ -f "$tinytang/tools/tinytang_put.py" ]] ||
