@@ -52,6 +52,8 @@ module i2s_out #(
     output reg         lrck,
     output reg         sclk,
     output reg         sdin,
+    // Playback is enabled, for an amplifier that can be shut down.
+    output wire        playing,
 
     // The same stream, for the HDMI transmitter: the pair for the frame that
     // is starting, and a toggle that flips with it.  The pixel side detects
@@ -87,6 +89,7 @@ module i2s_out #(
     // pop looks at the level as it was two clocks ago.
     reg [DEPTH_BITS:0] level_d1 = 0, level_d2 = 0;
     reg enable = 1'b0;
+    assign playing = enable;
     reg [15:0] underruns = 16'd0;
     reg [31:0] frames = 32'd0, drops = 32'd0;
 

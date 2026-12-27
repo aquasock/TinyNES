@@ -19,14 +19,14 @@ module i2s_out_tb;
     reg [31:0] hwdata = 32'd0;
     wire [31:0] hrdata;
     wire hready, hresp;
-    wire mclk, lrck, sclk, sdin;
+    wire mclk, lrck, sclk, sdin, playing;
 
     i2s_out dut (
         .clk(clk), .resetn(resetn),
         .haddr(haddr), .htrans(htrans), .hsel(1'b1), .hwrite(hwrite),
         .hsize(hsize), .hwdata(hwdata), .hready_in(hready),
         .hrdata(hrdata), .hready(hready), .hresp(hresp),
-        .mclk(mclk), .lrck(lrck), .sclk(sclk), .sdin(sdin)
+        .mclk(mclk), .lrck(lrck), .sclk(sclk), .sdin(sdin), .playing(playing)
     );
 
     integer errors = 0;
@@ -182,6 +182,7 @@ module i2s_out_tb;
 
         expect_reg(ID, 32'h544e4131, "ID");
         expect_reg(CTRL, 32'd0, "CTRL");
+        if (playing) fail("playing after reset");
         expect_reg(STATUS, 32'd0, "STATUS");
         expect_error(12'h018, 1'b0, 3'd2);
         expect_error(ID, 1'b1, 3'd2);
@@ -213,6 +214,7 @@ module i2s_out_tb;
         start = got_n;
         bus_write(CTRL, 32'd1, 3'd2);
         expect_reg(CTRL, 32'd1, "CTRL enabled");
+        if (!playing) fail("not playing when enabled");
         repeat (14 * 1536) @(posedge clk);
         first = -1;
         for (i = start; i < got_n; i = i + 1)
@@ -251,6 +253,7 @@ module i2s_out_tb;
         bus_read(STATUS, v, e);
         if (v[11:0] != 0) fail("flush left entries");
         expect_reg(CTRL, 32'd0, "CTRL after flush");
+        if (playing) fail("playing after it was stopped");
 
         if (clock_checks < 100) fail("too few SCLK edges checked");
         if (errors == 0)

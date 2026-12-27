@@ -7,9 +7,9 @@
 // (exts_uart), and drives the HDMI port at 1280x720 60 Hz (video) from two
 // frame buffers in the top 128 KiB of the SDRAM, read through the SDRAM's
 // video channel, with its registers, palette and emphasis in the EXTS
-// window at 0xe8010000. Four Wii Classic Controllers on PMOD0 are read at
-// 0xe8040000 (wii_pads), and stereo I2S for a Pmod I2S2 on PMOD1 is fed
-// through a sample FIFO at 0xe8050000 (i2s_out). In the UART's link mode
+// window at 0xe8010000. A Wii Classic Controller on USB-A port 2 is read at
+// 0xe8040000 (wii_pads), and stereo I2S for a Pmod I2S2 on PMOD0 and for the
+// dock's speaker is fed through a sample FIFO at 0xe8050000 (i2s_out). In the UART's link mode
 // (desk_link) the line carries TinyTang's frames instead, and TinyDesk's
 // layer is drawn over the picture.
 //
@@ -48,16 +48,23 @@ module ae350_soc_top #(
     output wire        tmds_clk_n,
     output wire [2:0]  tmds_d_p,
     output wire [2:0]  tmds_d_n,
-    inout  wire [7:0]  pmod0,
     // USB-A port 2's data pair, which carries the pad's first I2C bus: D+ is
     // SDA (H13) and D- is SCL (G13). The dock puts 15 kOhm pull-downs on both
     // for the USB host it was wired for, so a 5 V-fed adapter divides down to
     // about 3.0 V at the pin rather than 5 V (BRD-003, WII-002).
     inout  wire        usb_sda,
     inout  wire        usb_scl,
-    // Pmod I2S2 seated normally on PMOD1: its DAC's MCLK, LRCK, SCLK and
-    // SDIN on Digilent pins 1-4. Pins 7-10, the ADC, are left unused.
-    output wire [3:0]  pmod1_dac
+    // Pmod I2S2 seated normally on PMOD0, the socket nearer the USB-A ports:
+    // its DAC's MCLK, LRCK, SCLK and SDIN on Digilent pins 1-4. Pins 7-10,
+    // the ADC, are left unused, as is PMOD1.
+    output wire [3:0]  pmod0_dac,
+    // The dock's own amplifier, a MAX98357A, for a speaker on J5's lower two
+    // contacts; it needs no MCLK. SD_MODE high turns it on and has it play the
+    // left channel, low shuts it down (TinyPhosphor's core-log entry 8).
+    output wire        spk_bclk,
+    output wire        spk_lrck,
+    output wire        spk_din,
+    output wire        spk_on
 );
     wire pll_locked;
     wire bus_clk;
@@ -330,10 +337,9 @@ module ae350_soc_top #(
 
     wire [3:0] pad_scl_in, pad_sda_in, pad_scl_low, pad_sda_low;
 
-    // Bus 0 is on USB-A port 2's data pair; buses 1 to 3 stay on PMOD0's
-    // remaining pairs (Digilent pins 2/8, 3/9 and 4/10), so PMOD0's first
-    // pair is not read. Both are open drain: the buffer only pulls low and
-    // the pin is read back directly.
+    // Bus 0 is on USB-A port 2's data pair, open drain: the buffer only pulls
+    // low and the pin is read back directly. Buses 1 to 3 have no pins and
+    // see idle lines, on which nobody answers, so they read as absent.
     IOBUF pad_scl0 (
         .I(1'b0), .OEN(!pad_scl_low[0]), .O(pad_scl_in[0]), .IO(usb_scl)
     );
@@ -341,21 +347,8 @@ module ae350_soc_top #(
         .I(1'b0), .OEN(!pad_sda_low[0]), .O(pad_sda_in[0]), .IO(usb_sda)
     );
 
-    genvar pad_index;
-    generate
-        for (pad_index = 1; pad_index < 4; pad_index = pad_index + 1) begin : pad_io
-            // Digilent pins 1-4 are SCL, pins 7-10 are SDA. Sipeed's IO
-            // numbering interleaves the rows: each controller uses a pair.
-            IOBUF scl_buf (
-                .I(1'b0), .OEN(!pad_scl_low[pad_index]),
-                .O(pad_scl_in[pad_index]), .IO(pmod0[2*pad_index])
-            );
-            IOBUF sda_buf (
-                .I(1'b0), .OEN(!pad_sda_low[pad_index]),
-                .O(pad_sda_in[pad_index]), .IO(pmod0[2*pad_index+1])
-            );
-        end
-    endgenerate
+    assign pad_scl_in[3:1] = 3'b111;
+    assign pad_sda_in[3:1] = 3'b111;
 
     wii_pads pads (
         .clk(bus_clk), .resetn(resetn),
@@ -377,11 +370,16 @@ module ae350_soc_top #(
         .hsel(exts_sel && audio_hit), .hwrite(exts_write),
         .hsize(exts_size), .hwdata(exts_wdata), .hready_in(exts_ready),
         .hrdata(audio_rdata), .hready(audio_ready), .hresp(audio_resp),
-        .mclk(pmod1_dac[0]), .lrck(pmod1_dac[1]),
-        .sclk(pmod1_dac[2]), .sdin(pmod1_dac[3]),
+        .mclk(pmod0_dac[0]), .lrck(pmod0_dac[1]),
+        .sclk(pmod0_dac[2]), .sdin(pmod0_dac[3]),
+        .playing(spk_on),
         .audio_toggle(hdmi_audio_toggle), .audio_left(hdmi_audio_in_left),
         .audio_right(hdmi_audio_in_right)
     );
+
+    assign spk_bclk = pmod0_dac[2];
+    assign spk_lrck = pmod0_dac[1];
+    assign spk_din = pmod0_dac[3];
 
     // The HDMI transmitter takes the same stream.  Its audio inputs live on the
     // pixel clock: the I2S side flips a toggle per frame and holds that frame's

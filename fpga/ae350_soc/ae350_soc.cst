@@ -6,36 +6,29 @@ IO_PORT "uart_tx" IO_TYPE=LVCMOS33;
 IO_LOC "uart_rx" V14;
 IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
-// PMOD0: each adjacent Sipeed IO pair is one Wii extension I2C bus.
-// Digilent pins 1-4 carry SCL; 7-10 carry SDA. Outputs only pull low.
-IO_LOC "pmod0[0]" V18;
-IO_LOC "pmod0[1]" V19;
-IO_LOC "pmod0[2]" G21;
-IO_LOC "pmod0[3]" G22;
-IO_LOC "pmod0[4]" F18;
-IO_LOC "pmod0[5]" E18;
-IO_LOC "pmod0[6]" C22;
-IO_LOC "pmod0[7]" B22;
-IO_PORT "pmod0[0]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[1]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[2]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[3]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[4]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[5]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[6]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
-IO_PORT "pmod0[7]" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+// Pmod I2S2 on PMOD0, seated normally: Digilent pins 1-4 are Sipeed
+// PMOD0_IO0, IO2, IO4 and IO6 (PMOD-001), the DAC's MCLK, LRCK, SCLK and
+// SDIN (Tang-Phosphor docs/i2s2-bringup.md). The other pins of PMOD0 and all
+// of PMOD1 are unused.
+IO_LOC "pmod0_dac[0]" V18;
+IO_LOC "pmod0_dac[1]" G21;
+IO_LOC "pmod0_dac[2]" F18;
+IO_LOC "pmod0_dac[3]" C22;
+IO_PORT "pmod0_dac[0]" IO_TYPE=LVCMOS33;
+IO_PORT "pmod0_dac[1]" IO_TYPE=LVCMOS33;
+IO_PORT "pmod0_dac[2]" IO_TYPE=LVCMOS33;
+IO_PORT "pmod0_dac[3]" IO_TYPE=LVCMOS33;
 
-// Pmod I2S2 on PMOD1, seated normally: Digilent pins 1-4 are Sipeed
-// PMOD1_IO0, IO2, IO4 and IO6 (PMOD-001), the DAC's MCLK, LRCK, SCLK and
-// SDIN (Tang-Phosphor docs/i2s2-bringup.md).
-IO_LOC "pmod1_dac[0]" W19;
-IO_LOC "pmod1_dac[1]" F19;
-IO_LOC "pmod1_dac[2]" E22;
-IO_LOC "pmod1_dac[3]" E21;
-IO_PORT "pmod1_dac[0]" IO_TYPE=LVCMOS33;
-IO_PORT "pmod1_dac[1]" IO_TYPE=LVCMOS33;
-IO_PORT "pmod1_dac[2]" IO_TYPE=LVCMOS33;
-IO_PORT "pmod1_dac[3]" IO_TYPE=LVCMOS33;
+// The dock's MAX98357A speaker amplifier, on pins of bank 5, which is 3.3 V
+// here (TinyPhosphor src/boards/console138k_ae350_player.cst).
+IO_LOC "spk_bclk" Y17;
+IO_LOC "spk_lrck" AB17;
+IO_LOC "spk_din" AA16;
+IO_LOC "spk_on" Y14;
+IO_PORT "spk_bclk" IO_TYPE=LVCMOS33;
+IO_PORT "spk_lrck" IO_TYPE=LVCMOS33;
+IO_PORT "spk_din" IO_TYPE=LVCMOS33;
+IO_PORT "spk_on" IO_TYPE=LVCMOS33;
 
 // The AE350 has a dedicated core-clock connection at this PLL site.
 INS_LOC "cpu_pll" PLL_R[0];

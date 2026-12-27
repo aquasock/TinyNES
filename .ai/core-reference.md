@@ -175,6 +175,7 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | Why is the UART silent for every image after a failed load? | BRD | BRD-012 |
 | Does the board have a temperature sensor or fan control, and what can its ADC inputs read? | BRD | BRD-013, DEV-019 |
 | Which supply does this project run the board on, and where does the board brown out? | BRD | BRD-014, BRD-005 |
+| How is the speaker connected, and which FPGA pins drive its amplifier? | BRD | BRD-015 |
 | Where are the board's PMOD sockets, and how are their pins numbered? | PMOD | PMOD-001 |
 | How does the core learn what is seated in the PMOD sockets? | PMOD | PMOD-002 |
 | Which register selects a PMOD personality, and what are the values? | PMOD | PMOD-004 |
@@ -313,8 +314,8 @@ Topic IDs are the `record_id` prefix. An entry reserves a name; it does not clai
 | How is a controller wired to USB-A through Adafruit's adapter, and what voltage reaches the pin? | WII | WII-002, BRD-003 |
 | Which bit is which button in a Classic Controller's report? | WII | WII-003 |
 | Why is data format 3 read, and what does 8BitDo's Retro Receiver send? | WII | WII-004, WII-001 |
-| Which PMOD0 pins are used for four Wii extension buses? | PMOD | PMOD-007 |
-| Which PMOD1 pins carry the Pmod I2S2's DAC? | PMOD | PMOD-008 |
+| Which PMOD0 pins were used for four Wii extension buses? | PMOD | PMOD-007 |
+| Which PMOD0 or PMOD1 pins carry the Pmod I2S2's DAC? | PMOD | PMOD-008 |
 | Which clocks and sample rates does the I2S2's CS4344 accept, and how does TinyNES clock it? | AUD | AUD-001 |
 | What is the REYAX RYLR998 LoRa module, what does it need, and where could it attach? | LORA | LORA-001 |
 | Why was FCEUmm silent under nes_bench's own driver, and what does real sound cost? | EMU | EMU-006 |
@@ -369,12 +370,13 @@ BRD-011: "HDMI TMDS pins clk G15/G16, d0 J14/H14, d1 J15/H15, d2 K17/J17, LVCMOS
 BRD-012: "After an AE350 image that does not boot, the debug bridge's UART passes no bytes from any image until a power cycle, while JTAG keeps working"
 BRD-013: "Sipeed lists no temperature sensor or thermistor on the Tang Console; it has a fan connector for a 5 V fan of at most 1 W with no speed control, and two differential ADC inputs, one measuring the battery voltage"
 BRD-014: "This project runs the board at 4.5 V on the battery connector J5 with no cell fitted, because 4.2 V browns it out during a core or cartridge load whose transient exceeds 0.5 A; the OTG port at 5 V is the other supply, and the dedicated power input is dead at about 0.9 ohm"
+BRD-015: "The dock's MAX98357A mono amplifier: BCLK Y17, LRCLK AB17, DIN AA16, enable Y14 high; its speaker is on J5's lower two contacts, the upper two being the battery's"
 PMOD-001: "Two PMOD sockets: PMOD1 beside HDMI on W19 W20 F19 F20 E22 D22 E21 D21 and PMOD0 on V18 V19 G21 G22 F18 E18 C22 B22, all LVCMOS33; Sipeed interleaves the rows, so IO0/2/4/6 are Digilent pins 1-4 and IO1/3/5/7 are pins 7-10, and flipping a module swaps pins 1-4 with 7-10"
 PMOD-002: "/tang.ini at the SD root is the socket contract (pmod0/pmod1 plus _flip, flat under [tang]); a missing file or absent entry releases the socket and unknown modules are refused; modules carry no ID pins, so presence can never be detected; this firmware parses it (tang_ini.c) and, by the user's choice, does not enforce flip safety"
 PMOD-004: "On the merged Phosphor core the socket control register is 0xc0: hold 0, PMOD0 personality 7:4, PMOD1 11:8, flips 12/13; personalities 0 none, 1 oledrgb, 2 vga J1, 3 vga J2, 4 rotary encoder; both sockets power up released, so a host must declare them; the bring-up core has the same layout at 0x10, which is not extended frame type 0x10"
 PMOD-006: "tangload declares /tang.ini to core 0x50 at ABI 1.8+ and reads it back; names none, oledrgb, encoder, i2s2 (personality 5, ABI 1.10), vga_j1, vga_j2; qualified: I2S2 on PMOD0 0x0050; encoder face up on PMOD1 pins 7-12 needs flip=yes, 0x2400, or 0x2410 with OLED on PMOD0; PmodVGA face up has J1 on PMOD1 and J2 on PMOD0, 0x0230; missing-file release and unknown-module refusal pass"
 PMOD-007: "PMOD0's eight LVCMOS33 signal pins can form four independent I2C pairs: Digilent pins 1/7 V18/V19, 2/8 G21/G22, 3/9 F18/E18, 4/10 C22/B22; 3.3 V and ground use pins 6/12 and 5/11; a Classic Controller Pro on pair 1 worked at about 100 kHz with internal pull-ups; since entry 47 pair 1 is not read, controller 1 being on USB-A"
-PMOD-008: "A Pmod I2S2 seated normally on PMOD1 has its CS4344 DAC's MCLK, LRCK, SCLK and SDIN on Digilent pins 1-4, FPGA W19, F19, E22 and E21; pins 7-10, the ADC, are W20, F20, D22 and D21"
+PMOD-008: "A Pmod I2S2 seated normally on PMOD1 has its CS4344 DAC's MCLK, LRCK, SCLK and SDIN on Digilent pins 1-4, FPGA W19, F19, E22 and E21, with the ADC on W20, F20, D22 and D21; on PMOD0, where TinyNES has it since entry 63, the DAC is on V18, G21, F18 and C22"
 BL6-001: "USB_BASE 0x20072000; OTG_CSR +0x80 (ID 21, CROLE 20, SPD 23:22, VBUS_VLD 19, A_SESS 18, B_SESS 17, A_BUS_DROP 5, A_BUS_REQ 4); PDS usb_ctl 0x2000E500 (IDDIG 5, DRVBUS_POL 4)"
 BL6-002: "OCRAM is 320 KB at 0x20FC0000; the PSRAM window is declared but this board has no external RAM"
 BL6-003: "The allocator is TLSF: mem.h exposes g_kmemheap, kfree_size(), and heapsize; PMEM_HEAP is the same heap unless the chip is a BL618"
@@ -958,6 +960,20 @@ Records are grouped in the order of the topic catalog, and numbered within each 
     - "TinyMaps docs/HANDOFF.md, 2026-10-27: the dedicated power input measured about 0.9 ohm and 1.4 V at 1.5 A, and J5 was adopted as the workaround at 4.2 V or below"
   verification: "Observed on this board on 2026-10-27 with a bench supply, replaying the same launch at both voltages (core-log entry 53). A charged 1S cell was not tested, so whether a cell can carry the load is open; 4.2 V is the schematic's cell maximum rather than a measured brown-out threshold, and the dip at the J5 contacts during a load has not been measured."
 
+- record_id: BRD-015
+  kind: BOARD
+  topic_id: BRD
+  title: "The dock's MAX98357A amplifier drives a speaker on J5 and takes the I2S2's stream"
+  status: VERIFIED
+  verified_date: 2026-12-26
+  statement: "The dock's own mono amplifier, a MAX98357A, has BCLK on FPGA Y17, LRCLK on AB17, DIN on AA16 and SD_MODE, called PA_EN, on Y14, all LVCMOS33 in bank 5. It takes I2S with no MCLK; SD_MODE high plays the left channel and low shuts it down. The speaker is on J5's lower two contacts, seen from the front; the upper two are ground and the battery, with the charger's voltage on them."
+  consequence: "fpga/ae350_soc/ae350_soc.sv gives it the I2S2's SCLK, LRCK and SDIN, 64 clocks a frame at 48,828.125 Hz, and has SD_MODE high only while the sound unit's CTRL enables playback. The player sends the NES's mono sound to both channels, so the left one is all of it. It has no level of its own: the player's master volume is HDMI's and the I2S2's too."
+  sources:
+    - "TinyPhosphor src/boards/console138k_ae350_player.cst and .ai/core-reference.md, MAX98357A I2S class-D amplifier on J5"
+    - "TinyTang .ai/core-reference.md BRD-010: J5's contacts"
+    - "This project's fpga/ae350_soc/ae350_soc.cst, ae350_soc.sv and i2s_out.sv"
+  verification: "On this board on 2026-12-26 (core-log entry 63) the user played a game with the speaker on J5 and heard it there, on the I2S2 and over HDMI."
+
 - record_id: PMOD-001
   kind: BOARD
   topic_id: PMOD
@@ -1016,9 +1032,9 @@ Records are grouped in the order of the topic catalog, and numbered within each 
   topic_id: PMOD
   title: "PMOD0 signal pairs and power pins for four Wii extension buses"
   status: SOURCED
-  verified_date: 2026-10-22
+  verified_date: 2026-12-26
   statement: "PMOD0's Sipeed signal order maps Digilent pins 1/7 to FPGA V18/V19, pins 2/8 to G21/G22, pins 3/9 to F18/E18, and pins 4/10 to C22/B22, all LVCMOS33 (PMOD-001). The standard PMOD power positions are 3.3 V on pins 6 and 12 and ground on pins 5 and 11. A Wii extension requires 3.3 V power and has separate SCL and SDA signals (WII-001)."
-  consequence: "For TinyNES's four independent buses, controller n uses Digilent pin n for SCL and pin n+6 for SDA, n=1..4. The FPGA pins must release the line or pull it low, with pull-ups on both signals; fpga/ae350_soc/ae350_soc.cst enables the FPGA's internal pull-ups. This is the user's chosen wiring, not a PMOD-wide standard. Since core-log entry 47 the first pair, pins 1/7, is no longer read: controller 1 moved to USB-A (BRD-003) and controllers 2 to 4 stay on pairs 2 to 4. One firsthand cable report used red/white/yellow/green for 3.3 V/ground/SCL/SDA, while another used white for detect and black for ground; cable color alone is not enough to establish another controller's wiring. The user verified the tested cable as red/white/yellow/green for 3.3 V/ground/SCL/SDA. At about 100 kHz, the internal pull-ups worked for that controller on PMOD0; its electrical rise time was not measured."
+  consequence: "For TinyNES's four independent buses, controller n uses Digilent pin n for SCL and pin n+6 for SDA, n=1..4. The FPGA pins must release the line or pull it low, with pull-ups on both signals; fpga/ae350_soc/ae350_soc.cst enables the FPGA's internal pull-ups. This is the user's chosen wiring, not a PMOD-wide standard. Since core-log entry 47 the first pair, pins 1/7, is no longer read: controller 1 moved to USB-A (BRD-003) and controllers 2 to 4 stayed on pairs 2 to 4 until core-log entry 63 gave PMOD0 to the Pmod I2S2 (PMOD-008), so no pad is read on a PMOD now. One firsthand cable report used red/white/yellow/green for 3.3 V/ground/SCL/SDA, while another used white for detect and black for ground; cable color alone is not enough to establish another controller's wiring. The user verified the tested cable as red/white/yellow/green for 3.3 V/ground/SCL/SDA. At about 100 kHz, the internal pull-ups worked for that controller on PMOD0; its electrical rise time was not measured."
   sources:
     - "Tang-Phosphor, src/boards/console138k_pmod.cst and .ai/core-reference.md, Dock PMOD Sockets record (PMOD-001)"
     - "Sipeed Tang Console board photograph, top side: https://raw.githubusercontent.com/sipeed/sipeed_wiki/main/docs/hardware/zh/tang/tang-console/assert/console_bdt.jpg"
@@ -1032,16 +1048,16 @@ Records are grouped in the order of the topic catalog, and numbered within each 
 - record_id: PMOD-008
   kind: BOARD
   topic_id: PMOD
-  title: "A Pmod I2S2 on PMOD1: which FPGA pins carry its DAC"
+  title: "A Pmod I2S2 on PMOD0 or PMOD1: which FPGA pins carry its DAC"
   status: VERIFIED
-  verified_date: 2026-10-13
-  statement: "Digilent's Pmod I2S2 carries its CS4344 DAC's MCLK, LRCK, SCLK and SDIN on module pins 1-4 and its CS5343 ADC's interface on pins 7-10. Seated normally on PMOD1, pins 1-4 are Sipeed PMOD1_IO0, IO2, IO4 and IO6, FPGA W19, F19, E22 and E21, and pins 7-10 are IO1, IO3, IO5 and IO7, W20, F20, D22 and D21 (PMOD-001). Tang-Phosphor drove the same DAC lanes on PMOD0 with JP1 at SLV, which affects only the ADC."
-  consequence: "fpga/ae350_soc/ae350_soc.cst puts pmod1_dac[0..3] (MCLK, LRCK, SCLK, SDIN) on W19, F19, E22 and E21 as LVCMOS33 outputs and leaves pins 7-10 unused. The board then has no free PMOD: PMOD0 carries the Wii buses (PMOD-007). PMOD1 sits beside the HDMI port; whether the I2S clocks disturb HDMI is not known (core-log entry 18)."
+  verified_date: 2026-12-26
+  statement: "Digilent's Pmod I2S2 carries its CS4344 DAC's MCLK, LRCK, SCLK and SDIN on module pins 1-4 and its CS5343 ADC's interface on pins 7-10. Seated normally on PMOD1, pins 1-4 are Sipeed PMOD1_IO0, IO2, IO4 and IO6, FPGA W19, F19, E22 and E21, and pins 7-10 are IO1, IO3, IO5 and IO7, W20, F20, D22 and D21 (PMOD-001). Seated normally on PMOD0, the socket nearer the USB-A ports, pins 1-4 are PMOD0_IO0, IO2, IO4 and IO6, FPGA V18, G21, F18 and C22. Tang-Phosphor drove the same DAC lanes on PMOD0 with JP1 at SLV, which affects only the ADC."
+  consequence: "fpga/ae350_soc/ae350_soc.cst puts pmod0_dac[0..3] (MCLK, LRCK, SCLK, SDIN) on V18, G21, F18 and C22 as LVCMOS33 outputs since core-log entry 63, before it on PMOD1's W19, F19, E22 and E21, and leaves pins 7-10 unused and PMOD1 free. A core from before that entry polls pads on PMOD0, so it must not be loaded with the module there. TinyTang's /tang.ini layouts still name PMOD1 for the I2S2. PMOD1 sits beside the HDMI port; whether the I2S clocks disturb HDMI is not known (core-log entry 18)."
   sources:
     - "Tang-Phosphor docs/i2s2-bringup.md, 'Socket and setup': the DAC lane order on Digilent pins 1-4 and JP1"
     - "PMOD-001: PMOD1's balls and Sipeed's interleaved numbering"
     - "This project's fpga/ae350_soc/ae350_soc.cst and ae350_soc.sv"
-  verification: "On this board on 2026-10-13 (core-log entry 18) with the module seated normally on PMOD1, as the user stated: firmware/apps/audio_test's 1 kHz left and 2 kHz right tones were heard by the user in the right channels, and FCEUmm's sound played with the game."
+  verification: "On this board on 2026-10-13 (core-log entry 18) with the module seated normally on PMOD1, as the user stated: firmware/apps/audio_test's 1 kHz left and 2 kHz right tones were heard by the user in the right channels, and FCEUmm's sound played with the game. Revised 2026-12-26 (core-log entry 63): with the module on PMOD0 the user heard a game on its Line Out."
 
 - record_id: BL6-001
   kind: SOC
@@ -2880,7 +2896,7 @@ Records are grouped in the order of the topic catalog, and numbered within each 
   sources:
     - "This project's firmware/apps/nes_bench/main.cpp (read_pad, link_held, quit_held, NES_PLAY) and Makefile (PLAY=1); firmware/include/tinynes.h (TN_LINK_PADS)"
     - "libretro/libretro-fceumm ac0d00a: src/input.c UpdateGP and FCEUI_SetInput"
-  verification: "Measured on this board on 2026-10-13 (core-log entry 17), loaded in two-wire mode through TinyTang's fpgapipe (TOOL-022) onto the ae350_soc image 4d1b27e8; the user played each run on HDMI, called the play perfect, chose the face-button mapping after the first run and confirmed the rest of the buttons on the third. Revised 2026-10-13 (core-log entry 18): the play build now sends the sound to the Pmod I2S2. Revised 2026-10-13 (core-log entry 19): the play build takes its cartridge over the UART; Castlevania (USA) (Rev 1) from the card, CRC 12a6cb14, ran 2,400 frames at 156.8 percent with no underrun, and the user played a game opened by double-click on the desktop and returned to it. Revised 2026-10-13 (core-log entry 21): after its cartridge the player prints TinyNES LINK and sets link mode (PROT-010), and while TinyDesk's layer is over the game (TN_LINK_SHOWN) it gives the game no controller input; the user toggled TinyDesk over the running game with HOME and quit with HOME and -. Revised 2026-10-22 (core-log entry 47): with controller 1 on USB-A the user played Castlevania (USA) (Rev 1) from the TinyNES window's Library for 4,558 frames at 180.8 percent, LATE 0, MISSED 0, no audio underrun or drop, with every mapped button and the HOME toggle working and HOME and - ending it with exit 0. Revised 2026-11-21 (core-log entry 57): read_pad() now also takes TinyTang's Bluetooth pad n from PADS (PROT-010) as player n, each button by position to the Classic's own bit (B, Y, SELECT, START, the directions, A, X, L, R, HOME), ORed with the wired pad before the mapping, so the mapping, HOME with L or R and the HOME and SELECT quit apply to it unchanged; a wired pad that is absent no longer hides the Bluetooth one. The operator played with the 8BitDo alongside the wired Classic and reported every control working. Revised 2026-12-26 (core-log entry 62): the host may map A, X, L, R, ZL and ZR too, and the D-pad does only what it is mapped to while the stick always steers; the user played with such a mapping, sent by EspressoTang, and reported everything working."
+  verification: "Measured on this board on 2026-10-13 (core-log entry 17), loaded in two-wire mode through TinyTang's fpgapipe (TOOL-022) onto the ae350_soc image 4d1b27e8; the user played each run on HDMI, called the play perfect, chose the face-button mapping after the first run and confirmed the rest of the buttons on the third. Revised 2026-10-13 (core-log entry 18): the play build now sends the sound to the Pmod I2S2. Revised 2026-10-13 (core-log entry 19): the play build takes its cartridge over the UART; Castlevania (USA) (Rev 1) from the card, CRC 12a6cb14, ran 2,400 frames at 156.8 percent with no underrun, and the user played a game opened by double-click on the desktop and returned to it. Revised 2026-10-13 (core-log entry 21): after its cartridge the player prints TinyNES LINK and sets link mode (PROT-010), and while TinyDesk's layer is over the game (TN_LINK_SHOWN) it gives the game no controller input; the user toggled TinyDesk over the running game with HOME and quit with HOME and -. Revised 2026-10-22 (core-log entry 47): with controller 1 on USB-A the user played Castlevania (USA) (Rev 1) from the TinyNES window's Library for 4,558 frames at 180.8 percent, LATE 0, MISSED 0, no audio underrun or drop, with every mapped button and the HOME toggle working and HOME and - ending it with exit 0. Revised 2026-11-21 (core-log entry 57): read_pad() now also takes TinyTang's Bluetooth pad n from PADS (PROT-010) as player n, each button by position to the Classic's own bit (B, Y, SELECT, START, the directions, A, X, L, R, HOME), ORed with the wired pad before the mapping, so the mapping, HOME with L or R and the HOME and SELECT quit apply to it unchanged; a wired pad that is absent no longer hides the Bluetooth one. The operator played with the 8BitDo alongside the wired Classic and reported every control working. Revised 2026-12-26 (core-log entry 62): the host may map A, X, L, R, ZL and ZR too, and the D-pad does only what it is mapped to while the stick always steers; the user played with such a mapping, sent by EspressoTang, and reported everything working. Revised 2026-12-26 (core-log entry 63): bus 1 has no pins any more, so player 2 is a Bluetooth pad only."
 
 - record_id: EMU-006
   kind: EXTERNAL

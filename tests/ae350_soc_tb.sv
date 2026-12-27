@@ -276,9 +276,9 @@ module ae350_soc_tb #(
     wire [12:0] sdram_a;
     wire [1:0] sdram_dqm;
     wire [15:0] sdram_dq;
-    tri1 [7:0] pmod0;
     tri1 usb_sda, usb_scl;
-    wire [3:0] pmod1_dac;
+    wire [3:0] pmod0_dac;
+    wire spk_bclk, spk_lrck, spk_din, spk_on;
 
     ae350_soc_top #(.NOBOOT_BITS(NOBOOT_BITS), .SDRAM_INIT_CYCLES(100)) dut (
         .sys_clk(clk),
@@ -297,10 +297,11 @@ module ae350_soc_tb #(
         .tmds_clk_n(),
         .tmds_d_p(),
         .tmds_d_n(),
-        .pmod0(pmod0),
         .usb_sda(usb_sda),
         .usb_scl(usb_scl),
-        .pmod1_dac(pmod1_dac)
+        .pmod0_dac(pmod0_dac),
+        .spk_bclk(spk_bclk), .spk_lrck(spk_lrck),
+        .spk_din(spk_din), .spk_on(spk_on)
     );
 
     sdram_model chip (
@@ -752,8 +753,10 @@ module ae350_soc_tb #(
             ext_m.expect_write_ok(28);
             if (ext_m.r_data[28][31:8] !== 24'd0)
                 $fatal(1, "pad LINES read %x", ext_m.r_data[28]);
-            if (dut.sound.frames == 0 || pmod1_dac[0] === 1'bx)
+            if (dut.sound.frames == 0 || pmod0_dac[0] === 1'bx)
                 $fatal(1, "the I2S clocks are not running");
+            if ({spk_din, spk_bclk, spk_lrck} !== pmod0_dac[3:1] || spk_on !== 1'b0)
+                $fatal(1, "the speaker does not have the stream, or is on");
             repeat (8) @(negedge pix_clk);
             if (dut.screen.palette[1] !== 24'h123456)
                 $fatal(1, "palette write through EXTS did not land");

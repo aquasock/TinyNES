@@ -2,7 +2,7 @@
 
 TinyNES is an open-source NES for the Tang Console 138K. The emulator runs on
 the FPGA's hard AE350 RISC-V CPU, and FPGA logic handles the board's I/O, the
-SDRAM, HDMI video, I2S audio, the Wii Classic Controller buses and the TinyDesk
+SDRAM, HDMI video, I2S audio, the Wii Classic Controller's bus and the TinyDesk
 layer. It is played from TinyTang's TinyNES window and ships on TinyTang's
 release card from v0.2.0. The emulator is the libretro
 [FCEUmm](https://github.com/libretro/libretro-fceumm) core, fetched at a
@@ -221,12 +221,11 @@ in two-wire mode:
 bash tools/build_ae350_soc.sh
 ```
 
-The SoC build uses nextpnr seed 6 by default, the placement deployed to the
-board: with the video unit's four-pixel look-ahead, all 8 seeds were clean in
-a sweep with the pixel clock routed first, and seed 6, at 91.06 MHz on both
-the bus and the pixel clock against 75 and 74.25, with the pixel clock on
-SPINE16+SPINE25, has the best margin on both clocks together (core-log entry
-51; its board test was still pending when that entry was written). The default has
+The SoC build uses nextpnr seed 8 by default, the placement tested on the
+board: with the I2S2 on PMOD0 and the speaker, 6 of 8 seeds were clean in a
+sweep with the pixel clock routed first, and seed 8, at 85.31 MHz on the bus
+and 87.63 on the pixel clock against 75 and 74.25, with the pixel clock on
+SPINE16+SPINE25, has the best margin (core-log entry 63). The default has
 to stay the tested seed, because `tools/deploy_tinytang.sh` takes this build's
 image unless given another. Set `TINY_NES_SEED=N` to evaluate another
 placement.
@@ -460,16 +459,16 @@ FCEUmm tree under the MIT licence, checks the CRC-32 the zip stores, and
 prints `TinyNES NES ZIP <name> <bytes>`, or `TinyNES NES BAD ZIP <why>` and
 ends as for a bad cartridge. `tests/test_cart_zip.sh <folder>` runs the same
 code on the PC over every `.zip` in a folder and compares each with the
-`.nes` of the same name beside it. The Wii Classic Controllers on
-buses 0 and 1, USB-A port 2 and PMOD0's second pair (see *Wii Classic
-Controller inputs*), are players 1 and 2: the D-pad or the left stick
+`.nes` of the same name beside it. The Wii Classic Controller on
+USB-A port 2 (see *Wii Classic Controller inputs*) is player 1, and TinyTang's
+Bluetooth pads are players 1 and 2: the D-pad or the left stick
 for the directions, B for the NES's A, Y for its B, `-` for Select and `+`
 for Start, unless the host's settings say otherwise. A controller that is absent or not a Classic reads as
 nothing pressed. The game runs until HOME and `-` are held together, prints
 `TinyNES NES PLAY PAD1=<state> PAD2=<state>` (`classic`, `other` or
 `absent`) at the start and its `F=` lines once a minute, and ends with the
-usual summary. The play build's sound plays on the I2S2 (see *I2S audio on
-PMOD1*): FCEUmm runs at 48,909 Hz, the DAC's 48,828.125 Hz times the NES's
+usual summary. The play build's sound plays on the I2S2 and the speaker (see *I2S audio
+on PMOD0 and the speaker*) as over HDMI: FCEUmm runs at 48,909 Hz, the DAC's 48,828.125 Hz times the NES's
 60.0988 frames a second over HDMI's 60, so each frame makes the samples one
 HDMI frame plays, and a one-sample correction a frame holds the FIFO near
 1,100 pairs. The summary adds an `AUDIO` line with underruns, dropped
@@ -542,7 +541,7 @@ be deployed in either order. The player prints `TinyNES NES PALETTE=<name>`
 for the palette it used and `TinyNES NES VOLUME=<percent> GAIN=<n>` for the
 volume.
 
-The volume is one master level for HDMI and the I2S2 together, because both
+The volume is one master level for HDMI, the I2S2 and the speaker, because all
 play the one sample stream: the player scales every sample before the FIFO
 (`tn_volume_gain` and `tn_volume_apply` in `firmware/include/tinynes.h`). The
 gain is out of 256 and is the square of the percentage's fraction, so 50
@@ -947,37 +946,16 @@ palette index alone (`build/ae350_soc_index/`).
 
 ### Wii Classic Controller inputs
 
-The SoC polls four Wii extension controllers on four separate open-drain I2C
-buses. Controller 1, player 1 and the one whose HOME tap shows TinyDesk, is
+The SoC polls a Wii extension controller on an open-drain I2C bus, one of four
+in `wii_pads.sv`. Controller 1, player 1 and the one whose HOME tap shows TinyDesk, is
 on USB-A port 2, the populated port, whose data pair reaches the FPGA: D+
 (H13) is SDA and D- (G13) is SCL, the arrangement TinyGBC proved. It goes
 through Adafruit's Wii Nunchuck Breakout Adapter fed from the port's 5 V
 VBUS: the adapter's 10K pull-ups divide against the dock's 15K USB host
 pull-downs to about 3.0 V at the pin, so no level shifting is needed, and
-with nothing powered on the pair both lines read low. Controllers 2 to 4
-are on PMOD0: controller 2 uses Digilent pins 2 and 8 (G21/G22) for SCL and
-SDA, controller 3 pins 3 and 9 (F18/E18), and controller 4 pins 4 and 10
-(C22/B22); PMOD0's first pair, pins 1 and 7, is no longer read. Power a
-PMOD0 controller from PMOD0's 3.3 V on pin 6 or 12 and ground on pin 5 or
-11. The signals use
-internal pull-ups first; an external pull-up or a slower clock may be needed
-if the measured rise time is too long. Do not feed 5 V into the signal pins.
-For a four-wire Wii extension cable, red/white/yellow/green often mean
-3.3 V/ground/SCL/SDA, respectively, but cable colors vary. Check the cable's
-contacts or breakout labels with a continuity meter before applying power.
-On the tested red/white/yellow/green cable, the user confirmed that mapping.
-With the board's component side up and HDMI at the top, PMOD0 is the lower
-socket on the right. Its holes run this way (inside column, outside column);
-the first pair is shown as it was wired before controller 1 moved to USB-A:
-
-```text
-toward HDMI:       1 yellow SCL    7 green SDA
-                   2               8
-                   3               9
-                   4              10
-                   5 white GND    11 GND
-toward USB-A:      6 red 3.3 V    12 3.3 V
-```
+with nothing powered on the pair both lines read low. Buses 1 to 3, on
+PMOD0 until core-log entry 63, have no pins now and read as absent, so a second
+player needs a Bluetooth pad; `git show ec0545b` has them with their wiring.
 
 Each bus wakes a controller at I2C address `0x52` without encryption, selects
 data format 3 (`0x03` to `0xfe`), reads its six-byte identity, then polls
@@ -1037,11 +1015,17 @@ build a 50 kHz diagnostic separately with `make -C firmware/apps/pad_test
 BUILD=$PWD/build/firmware/apps/pad_test_50k PAD_QUARTER=375`, then load that
 directory's `pad_test.elf`.
 
-### I2S audio on PMOD1
+### I2S audio on PMOD0 and the speaker
 
 `fpga/ae350_soc/i2s_out.sv` sends stereo I2S to a Digilent Pmod I2S2 seated
-normally on PMOD1: its CS4344 DAC's MCLK, LRCK, SCLK and SDIN on Digilent
-pins 1-4 (FPGA W19, F19, E22 and E21); pins 7-10, the ADC, are unused. Every
+normally on PMOD0, the socket nearer the USB-A ports: its CS4344 DAC's MCLK,
+LRCK, SCLK and SDIN on Digilent pins 1-4 (FPGA V18, G21, F18 and C22); pins
+7-10, the ADC, and PMOD1 are unused. The same SCLK, LRCK and SDIN go to the
+dock's own MAX98357A amplifier (Y17, AB17 and AA16), which plays the left
+channel on a speaker on J5's lower two contacts; its enable, Y14, is high only
+while CTRL has playback on. J5's upper two contacts are the battery's: a
+speaker must not be on them. At full volume it was too loud and rough in
+TinyPhosphor, so start low. Every
 audio clock is counted down from the 75 MHz bus clock, so the unit adds no
 clock to the clock network: MCLK is 12.5 MHz (bus / 6, 50% duty), SCLK
 MCLK / 4 and LRCK MCLK / 256, a sample rate of 48,828.125 Hz, inside the

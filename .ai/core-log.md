@@ -2201,3 +2201,40 @@ No work remains for EspressoTang; TinyTang's Input tab could offer the six new b
 - User Test: PASS
 
 ---
+
+## 63 COMMIT Unreleased 2026-12-26T22:01:09-07:00
+
+#### Coming From:
+
+Unreleased 3a4982b
+
+#### Purpose:
+
+Play the sound on a speaker at the dock's own amplifier as well, and on a Pmod I2S2 in PMOD0, the socket the user wants it in.
+
+#### Outcome:
+
+`i2s_out`'s clocks and data now go to the dock's MAX98357A too (Y17, AB17, AA16), as TinyPhosphor proved, and its enable (Y14) is high only while playback is on, from the unit's new `playing` output. The Pmod I2S2 moved from PMOD1 to PMOD0 (V18, G21, F18, C22), and at the user's direction the pad buses 1 to 3 lost their pins there and read as absent, so a second player needs a Bluetooth pad; controller 1 on USB-A is unchanged and PMOD1 is free. A sweep with the I2S2 still on PMOD1 was stopped for that change, and one before it had not begun, because the shared nextpnr looks for `libpython3.11` in `/home/vash/oss-cad-suite/lib`, which is gone; a wrapper outside this repository that sets `LD_LIBRARY_PATH` to the suite in Tang-Build served, and the build script fails without one. `tests/i2s_out_tb.sv` with checks of `playing`, and `tests/ae350_soc_tb.sv` with one of the speaker's pins, passed; the latter needs Icarus Verilog 12, as the suite's version 14 refuses names used before they are declared, in the previous commit too. Of 8 seeds 6 met timing, and seed 8, 85.31 MHz on the bus and 87.63 on the pixel clock, passed the build script's gates and is its default now; `ae350_soc.fs` is ddf7545fab14473b001c262b626757df35a2da56f399d076dda7d42f936434f5 from both the sweep and the script. It is on EspressoTang's card as `tinynes.core` bc95da32d69381e81c46548cca35734b2745b36456068973b3947a3277b40ad8, and the user played with it and reported that HDMI, the speaker and the I2S2 all work. It was not tried with TinyTang, whose layouts have the I2S2 in PMOD1. BRD-015 was added, and PMOD-007, PMOD-008 and EMU-005 were revised. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` unchanged and no settled log entry altered, and checked this entry's six sections, their order, its prose, the Status values and the log's 63 of 100 entries.
+
+#### Next Steps:
+
+Before this core goes to TinyTang, its documentation and `/tang.ini` layouts need the I2S2's new socket. The shared nextpnr should be linked against the suite where it is now. A level for the speaker alone is open, if the user finds it too loud beside the other outputs.
+
+#### Files Modified:
+
+- README.md
+- firmware/include/tinynes.h
+- fpga/ae350_soc/ae350_soc.cst
+- fpga/ae350_soc/ae350_soc.sv
+- fpga/ae350_soc/i2s_out.sv
+- tests/ae350_soc_tb.sv
+- tests/i2s_out_tb.sv
+- tools/build_ae350_soc.sh
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
+
+---

@@ -106,8 +106,8 @@ volatile uint32_t *tn_host_reg(uint32_t offset);
 #define TN_VIDEO_PALETTE_SIZE 768u
 
 /* Wii Classic Controller inputs. Four separate I2C buses run in fabric: bus 0
- * on USB-A port 2's data pair, buses 1 to 3 on PMOD0's second to fourth
- * signal pairs. Reading DATA also captures its
+ * on USB-A port 2's data pair, buses 1 to 3 have no pins since core-log
+ * entry 63 and read as absent. Reading DATA also captures its
  * upper two bytes for a subsequent DATA2 read. Buttons in bytes 4 and 5 are
  * active low. A pad may answer without identifying as a Classic Controller;
  * check both PRESENT and CLASSIC before decoding its data. */
@@ -126,7 +126,7 @@ volatile uint32_t *tn_host_reg(uint32_t offset);
 #define TN_PAD_QUARTER_100K 187u
 #define TN_PAD_QUARTER_50K  375u
 
-/* Stereo I2S to a Pmod I2S2 on PMOD1 (fpga/ae350_soc/i2s_out.sv). The DAC
+/* Stereo I2S to a Pmod I2S2 on PMOD0 (fpga/ae350_soc/i2s_out.sv). The DAC
  * plays one sample pair per frame at TN_AUDIO_RATE from a FIFO of
  * TN_AUDIO_DEPTH pairs; an empty FIFO plays silence and counts an underrun.
  * DATA takes left in bits 31:16 and right in bits 15:0. */
