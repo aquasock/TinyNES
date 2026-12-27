@@ -550,6 +550,13 @@ sounds about as large as the last; 100 percent is exactly 256, which leaves
 every sample as it was, and the mute is a gain of 0 that keeps the volume.
 `tests/test_volume.sh` checks it on the PC.
 
+When HOME with L has saved the state or HOME with R has loaded it, the player
+writes "State Saved" or "State Loaded" in the picture's bottom left corner for
+60 frames, a second (`firmware/apps/nes_bench/notice.h`). It draws on the
+finished frame, in the desk layer's font, so the core, its states and its sound
+are not touched, and nothing is written if the save or load failed or there is
+no state. `tests/test_notice.sh` checks it on the PC.
+
 ```sh
 make -C firmware/apps/nes_bench PLAY=1
 python3 tools/load_ae350.py --tinytang build/firmware/apps/nes_play/nes_bench.elf \

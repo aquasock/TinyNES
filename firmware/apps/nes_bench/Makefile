@@ -91,6 +91,15 @@ $(PALETTES): $(CORE_DIR)/drivers/libretro/libretro.c $(ROOT)/tools/gen_fceumm_pa
 	python3 -I $(ROOT)/tools/gen_fceumm_palettes.py $< -o $@
 $(call objects,main.cpp): $(PALETTES)
 
+ifeq ($(PLAY),1)
+# The font of the notices over the game, the desk layer's.
+NOTICE_FONT := $(BUILD)/notice_font.h
+$(NOTICE_FONT): $(ROOT)/fpga/ae350_soc/desk_font.hex $(ROOT)/tools/gen_notice_font.py
+	@mkdir -p $(dir $@)
+	python3 -I $(ROOT)/tools/gen_notice_font.py $< -o $@
+$(call objects,main.cpp): $(NOTICE_FONT)
+endif
+
 # FRAMES, INPUT, PALETTE and the rest are defines, so a change to them alone
 # would leave main.cpp's object stale: the options are kept in a file that is
 # rewritten only when they change, and both builds of main.cpp depend on it.

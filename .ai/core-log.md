@@ -2238,3 +2238,39 @@ Before this core goes to TinyTang, its documentation and `/tang.ini` layouts nee
 - User Test: PASS
 
 ---
+
+## 64 COMMIT Unreleased 2026-12-27T08:10:13-07:00
+
+#### Coming From:
+
+Unreleased 96f2c62
+
+#### Purpose:
+
+Tell the player on the screen that a state was saved or loaded, as the user asked.
+
+#### Outcome:
+
+The player writes "State Saved" after HOME and L and "State Loaded" after HOME and R in the picture's bottom left corner for 60 frames, white with a black outline in the desk layer's font, and writes nothing if the save or load failed or there is no state. The new `firmware/apps/nes_bench/notice.h` draws it on the finished frame before it is shown, only in the `PLAY=1` build, and `tools/gen_notice_font.py` makes its font from `fpga/ae350_soc/desk_font.hex` during the build. "State Saved" means that the player has the state in its slot; the host puts it on the card later. The side bars cannot have text without a change to the FPGA core, which was neither built nor changed. The new `tests/test_notice.sh` passed its 7 checks, which compare every pixel of a frame, count the frames and put one notice in place of another; `tests/test_pad.sh` and `tests/test_volume.sh` passed, the `DIAG=1` build compiles, and the PC benchmark on AccuracyCoin gave the same 32 checksums as the commit before. That commit's player built again was the one on EspressoTang's card, bit for bit. The new one, stripped as `tinynes-play.elf` 3585903ef4031fc822f9f3a77a1b2418ddd6904d1ed7ca34cd2c772008ae083f, is there as `tinynes.play` 785e6f9963137f4e884d2e220c9562bfeb79a4532629e9f5371b231d4bfd182a, with the one before beside it as `tinynes-old.play`. An HDMI capture showed a game resumed from its state but missed the notice, as the capture device had to be opened again after the signal was gone; the user then played and reported that both notices show up. It was not installed on or tried with TinyTang. EMU-009 was revised. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` unchanged and no settled log entry altered, and checked this entry's six sections, their order, its prose, the Status values and the log's 64 of 100 entries.
+
+#### Next Steps:
+
+No work remains for the notices; TinyTang gets them once this player is deployed there with `tools/deploy_tinytang.sh`, which sends the FPGA core as well, so entry 63's note on the I2S2's socket has to be settled first.
+
+#### Files Modified:
+
+- README.md
+- firmware/apps/nes_bench/Makefile
+- firmware/apps/nes_bench/main.cpp
+- firmware/apps/nes_bench/notice.h
+- tests/notice_host.cpp
+- tests/test_notice.sh
+- tools/gen_notice_font.py
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
+
+---

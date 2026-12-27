@@ -72,7 +72,9 @@
 //   TinyNES NES STATE SLOT=<bytes>, STATE READY F=<frame> CORE=<same|other>
 //   TinyNES NES STATE SAVE OK F=<frame> US=<us>, STATE SENT <bytes> <crc>
 //   TinyNES NES STATE LOAD OK F=<frame> FROM=<frame> US=<us>
-//       (or LOAD EMPTY, LOAD REFUSED <why>) A controller that is absent or
+//       (or LOAD EMPTY, LOAD REFUSED <why>)
+// and the picture says "State Saved" or "State Loaded" for a second when it
+// was (notice.h). A controller that is absent or
 // not a Classic Controller reads as nothing pressed. The sound plays on the
 // Pmod I2S2 on PMOD1 (fpga/ae350_soc/i2s_out.sv), FCEUmm's mono sample in
 // both channels. The DAC takes 75 MHz / 1536 = 48,828.125 pairs a second,
@@ -122,6 +124,9 @@
 
 #ifdef __riscv
 #include "tinynes.h"
+#ifdef NES_PLAY
+#include "notice.h"
+#endif
 #else
 #include <ctime>
 #endif
@@ -1189,6 +1194,7 @@ int main()
 	if (quick_ok)
 		receive_state(quick, rom_crc);
 	uint16_t combo_prev = 0;
+	Notice notice;
 	receive_settings();
 	// The picture's pixel aspect, from /nes.ini through the host.  Written
 	// here because the register is taken at the next vertical blank and this
@@ -1311,6 +1317,8 @@ int main()
 				const uint64_t t0 = ticks();
 				if (pressed & WII_L) {
 					const bool ok = state_save(quick, rom_crc, f);
+					if (ok)
+						notice.show("State Saved");
 					state_say(state_tx, "TinyNES NES STATE SAVE %s F=%u US=%llu",
 						  ok ? "OK" : "FAILED", f,
 						  (unsigned long long)to_us(ticks() - t0));
@@ -1328,6 +1336,8 @@ int main()
 					state_say(state_tx, "TinyNES NES STATE LOAD REFUSED %s", why);
 				} else {
 					const bool ok = state_load(quick);
+					if (ok)
+						notice.show("State Loaded");
 					state_say(state_tx, "TinyNES NES STATE LOAD %s F=%u FROM=%lu US=%llu",
 						  ok ? "OK" : "FAILED", f,
 						  (unsigned long)quick.header()->frame,
@@ -1380,6 +1390,7 @@ int main()
 			vbl0 = TN_VIDEO_FRAMES;
 		}
 		push_total += ticks() - a;
+		notice.draw(frame_buffer(back), WIDTH, HEIGHT);
 #endif
 
 #ifdef NES_DIAG
