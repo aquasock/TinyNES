@@ -360,14 +360,16 @@ const uint16_t WII_B = 1u << 14, WII_Y = 1u << 13, WII_LEFT = 1u << 9,
 	       WII_UP = 1u << 8,
 	       WII_RIGHT = 1u << 7, WII_DOWN = 1u << 6, WII_SELECT = 1u << 4,
 	       WII_HOME = 1u << 3, WII_START = 1u << 2, WII_L = 1u << 5,
-	       WII_R = 1u << 1, WII_A = 1u << 12, WII_X = 1u << 11;
+	       WII_R = 1u << 1, WII_A = 1u << 12, WII_X = 1u << 11,
+	       WII_ZL = 1u << 15, WII_ZR = 1u << 10;
 
 // The controller buttons this program can tell apart, in the order the host's
-// setting file indexes them.  The Classic's word carries sixteen bits and only
-// these nine have been identified on this board, so a mapping to anything else
-// could not be honoured and is not offered (TinyNES core-log entry 16).
+// setting file indexes them, so a new one goes at the end.  HOME is not here:
+// it is for the chords.  L and R are both, so HOME with one of them that is
+// mapped presses its NES button as well, as HOME with SELECT does.
 const uint16_t PAD_BIT[] = {
 	WII_B, WII_Y, WII_UP, WII_DOWN, WII_LEFT, WII_RIGHT, WII_SELECT, WII_START,
+	WII_A, WII_X, WII_L, WII_R, WII_ZL, WII_ZR,
 };
 const unsigned PAD_BITS = sizeof PAD_BIT / sizeof PAD_BIT[0];
 
@@ -435,8 +437,8 @@ uint16_t link_held(unsigned n)
 
 // One controller as an NES pad: Wii controller n and TinyTang's Bluetooth
 // pad n together, either pressing a button presses it. The NES's B and A
-// are the Classic's Y and B, the lower-left pair, as the user chose; its A
-// and X do nothing. Opposite directions together, which an NES pad cannot
+// are the Classic's Y and B, the lower-left pair, as the user chose, unless
+// the host says otherwise. Opposite directions together, which an NES pad cannot
 // press, read as neither.
 uint8_t read_pad(unsigned n, uint16_t &held)
 {
@@ -456,15 +458,15 @@ uint8_t read_pad(unsigned n, uint16_t &held)
 		if (map[i] < PAD_BITS && (held & PAD_BIT[map[i]]))
 			joy |= (uint8_t)(1u << i);
 	}
-	// The stick is a convenience, not a remappable button: it steers the
-	// D-pad whatever the D-pad itself is mapped to.
-	if (held & WII_UP || ly > 32 + STICK)
+	// The stick is a convenience, not a remappable button: it steers whatever
+	// the D-pad is mapped to, and the D-pad does only what it is mapped to.
+	if (ly > 32 + STICK)
 		joy |= JOY_UP;
-	if (held & WII_DOWN || ly < 32 - STICK)
+	if (ly < 32 - STICK)
 		joy |= JOY_DOWN;
-	if (held & WII_LEFT || lx < 32 - STICK)
+	if (lx < 32 - STICK)
 		joy |= JOY_LEFT;
-	if (held & WII_RIGHT || lx > 32 + STICK)
+	if (lx > 32 + STICK)
 		joy |= JOY_RIGHT;
 	if ((joy & (JOY_UP | JOY_DOWN)) == (JOY_UP | JOY_DOWN))
 		joy &= (uint8_t)~(JOY_UP | JOY_DOWN);

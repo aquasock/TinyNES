@@ -464,7 +464,7 @@ code on the PC over every `.zip` in a folder and compares each with the
 buses 0 and 1, USB-A port 2 and PMOD0's second pair (see *Wii Classic
 Controller inputs*), are players 1 and 2: the D-pad or the left stick
 for the directions, B for the NES's A, Y for its B, `-` for Select and `+`
-for Start; A and X do nothing. A controller that is absent or not a Classic reads as
+for Start, unless the host's settings say otherwise. A controller that is absent or not a Classic reads as
 nothing pressed. The game runs until HOME and `-` are held together, prints
 `TinyNES NES PLAY PAD1=<state> PAD2=<state>` (`classic`, `other` or
 `absent`) at the start and its `F=` lines once a minute, and ends with the
@@ -529,7 +529,9 @@ and Castlevania from 900 on the A25 with the PC's checksums.
 After the cartridge and any battery save, the player prints `TinyNES SETTINGS
 WANT <address> <bytes>` and takes its settings, headerless, straight into its
 own `HostSettings`: player 1's and player 2's button mappings, eight bytes
-each, then the pixel aspect (the video unit's `ASPECT` values), the palette,
+each, for the NES's A, B, Select, Start, up, down, left and right the pad's
+button by its place in B, Y, up, down, left, right, `-`, `+`, A, X, L, R, ZL,
+ZR (`PAD_BIT`; `tests/test_pad.sh` checks it on the PC), then the pixel aspect (the video unit's `ASPECT` values), the palette,
 an index into the names `tools/gen_fceumm_palettes.py` lists, then the master
 volume in percent and the mute. TinyTang's `ae350run` answers it from
 `/nes.ini` (`[video] palette = <name>`, `[audio] volume = <0-100>` and

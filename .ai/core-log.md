@@ -2168,3 +2168,36 @@ No reference to `/home/vash` remains in this repository's build files and every 
 - User Test: N/A
 
 ---
+
+## 62 COMMIT Unreleased 2026-12-26T19:57:59-07:00
+
+#### Coming From:
+
+Unreleased ec0545b
+
+#### Purpose:
+
+Let the host map any button of the controller but HOME to an NES button, as the user wanted L for the NES's A.
+
+#### Outcome:
+
+`PAD_BIT` in `firmware/apps/nes_bench/main.cpp`, which the host's button settings index, had eight buttons, and A, X, L, R, ZL and ZR are now added at its end, so settings made for the eight keep their meaning; entry 16's reason for leaving them out, that they had not been identified on this board, ended with WII-003. HOME stays out for the chords, and an L or R that is mapped presses its NES button as well when it is held with HOME. The D-pad used to steer whatever it was mapped to and now does only what it is mapped to, while the left stick always steers; the defaults play as before. The new `tests/test_pad.sh` compiles `main.cpp`'s own `read_pad` on the PC and passed its 7 checks, which put every button on every NES button for both players and a Bluetooth pad's twelve over the link. `make -C firmware/apps/nes_bench PLAY=1` built the player, stripped as `tinynes-play.elf` 9a591aece0abdaf3f705985768ee65dd03a420040094588c0bdbbda913a43fc2; the FPGA core was neither built nor changed. It was installed on EspressoTang's card as `tinynes.play` 7f02ce4f9fa2d4c7bb5839a7f1799bf585658ea6ef43dd0746b458feb4d522b3, whose log 52 has the menu that sends the mapping, and the user played with it and reported that everything works. It was not installed on or tried with TinyTang, whose card has its own copy of the player and whose Input tab offers the first eight buttons. EMU-005 was revised. The core-syntax audit re-read `.ai/core.md` and `.ai/core-syntax.md`, inspected the complete `.ai/` diff, confirmed `.ai/core.md` unchanged and no settled log entry altered, and checked this entry's six sections, their order, its prose, the Status values and the log's 62 of 100 entries.
+
+#### Next Steps:
+
+No work remains for EspressoTang; TinyTang's Input tab could offer the six new buttons by adding their names at the end of its list, once this player is deployed there with `tools/deploy_tinytang.sh`.
+
+#### Files Modified:
+
+- README.md
+- firmware/apps/nes_bench/main.cpp
+- tests/pad_host.cpp
+- tests/test_pad.sh
+
+#### Status:
+
+- Build: PASS
+- Deployment: PASS
+- User Test: PASS
+
+---
